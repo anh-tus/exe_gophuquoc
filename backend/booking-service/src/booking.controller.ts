@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { BookingService } from './booking.service';
 
 @Controller('bookings')
@@ -51,6 +51,35 @@ export class BookingController {
   async submitProof(@Param('id') id: string, @Headers('authorization') authorization?: string) {
     const customer = await this.bookings.customer(authorization);
     return this.bookings.submitProof(id, customer.customerId);
+  }
+}
+
+@Controller('admin/bookings')
+export class AdminBookingController {
+  constructor(private readonly bookings: BookingService) {}
+
+  @Get()
+  async list(@Headers('authorization') authorization: string | undefined, @Query('status') status?: string) {
+    await this.bookings.admin(authorization);
+    return this.bookings.adminList(status);
+  }
+
+  @Post(':id/confirm')
+  async confirm(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    const admin = await this.bookings.admin(authorization);
+    return this.bookings.adminConfirm(id, admin.customerId);
+  }
+
+  @Post(':id/cancel')
+  async cancel(@Param('id') id: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown) {
+    const admin = await this.bookings.admin(authorization);
+    return this.bookings.adminCancel(id, admin.customerId, body);
+  }
+
+  @Post(':id/deliver')
+  async deliver(@Param('id') id: string, @Headers('authorization') authorization?: string) {
+    const admin = await this.bookings.admin(authorization);
+    return this.bookings.adminDeliver(id, admin.customerId);
   }
 }
 

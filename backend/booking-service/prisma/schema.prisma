@@ -44,6 +44,17 @@ model Booking {
   category        String?
   cancellationPolicy String?
   couponCode      String?
+  // Snapshot from Supply, so a later rename does not rewrite past bookings.
+  listingId       String?
+  titleVi         String?
+  titleEn         String?
+  // Personal data: never copy into audit, outbox or logs.
+  contactName     String?
+  contactPhone    String?
+  note            String?
+  cancelReason    String?
+  cancelledBy     String?
+  holdReleasePending Boolean   @default(false)
   cancelledAt     DateTime?
   deliveredAt     DateTime?
   completedAt     DateTime?
@@ -55,6 +66,7 @@ model Booking {
   @@unique([customerId, idempotencyKey])
   @@index([customerId, createdAt])
   @@index([status, holdExpiresAt])
+  @@index([holdReleasePending])
 }
 
 model BookingAudit {

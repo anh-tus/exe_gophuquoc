@@ -3,7 +3,15 @@ import { PrismaService } from './prisma.service';
 import { FirebaseTokenVerifier } from './firebase-token-verifier.service';
 import * as jwt from 'jsonwebtoken';
 
-type CustomerView = { customerId: string; displayName: string | null; preferredLocale: string };
+type Role = 'CUSTOMER' | 'ADMIN';
+type CustomerView = { customerId: string; displayName: string | null; preferredLocale: string; role: Role };
+
+/** Admins are named by verified email so the list lives in deployment config, not in the database. */
+export function roleForEmail(verifiedEmail: string | undefined, allowlist = process.env.IDENTITY_ADMIN_EMAILS): Role {
+  if (!verifiedEmail) return 'CUSTOMER';
+  const admins = (allowlist ?? '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean);
+  return admins.includes(verifiedEmail.toLowerCase()) ? 'ADMIN' : 'CUSTOMER';
+}
 
 @Injectable()
 export class AuthService {
@@ -19,15 +27,16 @@ export class AuthService {
     this.secret();
     if (typeof idToken !== 'string' || idToken.length < 20 || idToken.length > 8192) throw new UnauthorizedException('Invalid credentials');
     const verified = await this.firebase.verify(idToken);
+    const role = roleForEmail(verified.verifiedEmail);
     const identityKey = { provider: 'FIREBASE', subject: verified.uid };
     let identity;
     try {
       identity = await this.prisma.externalIdentity.upsert({
         where: { provider_subject: identityKey },
-        update: {},
+        update: { customer: { update: { role } } },
         create: {
           ...identityKey,
-          customer: { create: { displayName: verified.name?.trim().slice(0, 80) || null } },
+          customer: { create: { displayName: verified.name?.trim().slice(0, 80) || null, role } },
         },
         include: { customer: true },
       });
@@ -71,7 +80,7 @@ export class AuthService {
     return this.view(customer);
   }
 
-  private view(customer: { id: string; displayName: string | null; preferredLocale: string }): CustomerView {
-    return { customerId: customer.id, displayName: customer.displayName, preferredLocale: customer.preferredLocale };
+  private view(customer: { id: string; displayName: string | null; preferredLocale: string; role: Role }): CustomerView {
+    return { customerId: customer.id, displayName: customer.displayName, preferredLocale: customer.preferredLocale, role: customer.role };
   }
 }

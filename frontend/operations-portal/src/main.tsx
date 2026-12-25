@@ -1,22 +1,16 @@
-import React from 'react';
+import '@ant-design/v5-patch-for-react-19';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ConfigProvider, Card, Typography } from 'antd';
+import { App as AntApp, ConfigProvider } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import App from './App';
 
-function App() {
-  return (
-    <ConfigProvider>
-      <main style={{ maxWidth: 760, margin: '12vh auto', padding: 24 }}>
-        <Typography.Text type="secondary">PHÚ QUỐC LOCAL COMPANION</Typography.Text>
-        <Card style={{ marginTop: 16 }}>
-          <Typography.Title level={2}>Operations Portal starter</Typography.Title>
-          <Typography.Paragraph>
-            Khung React + Ant Design ban đầu. Quản trị đối tác, listing và booking chưa được triển khai.
-          </Typography.Paragraph>
-          <Typography.Text type="secondary">Starter · Chưa kết nối API</Typography.Text>
-        </Card>
-      </main>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ConfigProvider locale={viVN} theme={{ token: { colorPrimary: '#087f78' } }}>
+      <AntApp>
+        <App />
+      </AntApp>
     </ConfigProvider>
-  );
-}
-
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+  </StrictMode>,
+);

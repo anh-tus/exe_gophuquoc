@@ -10,17 +10,17 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 
 | Phần | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| `frontend/public-web` | **Đã có UI + AI chat** | Trang chủ, danh mục 21 dịch vụ, chi tiết dịch vụ, wizard lịch trình, chat GOPU AI (Gemini), thời tiết Open-Meteo, tỷ giá USD/VND |
-| Dữ liệu dịch vụ trên web | **Demo** | `app/catalog.ts` + `localStorage`; **chưa gọi** Identity/Supply/Booking |
-| Đặt chỗ trên web | **Demo** | Tạo "yêu cầu" trong `localStorage`, không giữ tồn, không thanh toán |
-| `backend/identity-service` | **Đã có** | Firebase ID token → JWT nội bộ, `GET/PATCH /v1/auth/me`, Prisma + migration |
-| `backend/supply-service` | **Đã có** | Listing/offering/slot, hold 15 phút có idempotency + transaction Serializable, admin CRUD bằng key |
-| `backend/booking-service` | **Một phần** | Instant/request booking, huỷ + tính % hoàn cọc, review, SEPay **sandbox**; thiếu worker hết hạn hold, outbox publisher, partner accept/reject |
+| `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập Google, đặt chỗ, đơn của tôi, wizard lịch trình, chat GOPU AI (Gemini), thời tiết Open-Meteo, tỷ giá USD/VND |
+| Dữ liệu dịch vụ trên web | **API thật, nội dung mẫu** | Danh mục đọc từ Supply. 15 dịch vụ seed có nhãn “Dữ liệu mẫu”. Thẻ ở trang chủ, trợ lý AI và nhà hàng vẫn dùng `app/catalog.ts` |
+| Đặt chỗ trên web | **Đã có** | Yêu cầu giữ chỗ 2 giờ, admin xác nhận, khách trả trực tiếp đối tác. Xem `Docs/ADR-003-partner-direct-booking.md` |
+| `backend/identity-service` | **Đã có** | Firebase ID token → JWT nội bộ, `GET/PATCH /v1/auth/me`, quyền `ADMIN` theo danh sách email |
+| `backend/supply-service` | **Đã có** | Listing/offering/slot, số chỗ còn lại, hold có idempotency + transaction Serializable, API quản trị |
+| `backend/booking-service` | **Đã có luồng yêu cầu** | Yêu cầu, xác nhận, từ chối, hủy, tự hết hạn, review; SEPay chỉ **sandbox**; outbox chưa có bộ gửi |
 | `frontend/zalo-mini` | **Shell** | Chỉ `main.tsx` + CSS, chưa có màn hình |
-| `frontend/operations-portal` | **Shell** | Chỉ `main.tsx`, chưa có màn hình |
+| `frontend/operations-portal` | **Đã có** | Đăng nhập admin, xử lý đơn, quản lý dịch vụ, giá và lịch. Chưa có tài khoản riêng cho đối tác |
 | Thanh toán production | **Chưa bật** | Legal gate chưa xong; SEPay chỉ chạy sandbox, `PAYMENT_PRIVATE_STORAGE_URL` trống thì endpoint fail closed |
 | CI, lint, format | **Chưa có** | Không `.github/`, không ESLint/Prettier. Xem `Docs/BACKLOG.md` |
-| Outbox, notification, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
+| Gửi outbox, thông báo, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
 
 Các khoảng trống P0/P1 đã rà soát được ghi ở [`Docs/BACKLOG.md`](./Docs/BACKLOG.md) kèm thứ tự ưu tiên.
 
@@ -28,6 +28,22 @@ Các khoảng trống P0/P1 đã rà soát được ghi ở [`Docs/BACKLOG.md`](
 
 - Node.js 20.19+ và pnpm 9.15.9 (qua Corepack) nếu chạy trực tiếp trên máy.
 - Docker Desktop đang chạy nếu dùng Docker Compose.
+
+## Chạy đầy đủ chức năng trên máy (nên dùng)
+
+Cần Docker Desktop và file `.env` ở thư mục gốc có `POSTGRES_PASSWORD`. Không cần tài khoản Firebase: đăng nhập dùng Firebase Auth emulator.
+
+```powershell
+pnpm install
+docker compose up -d --wait postgres
+pnpm dev:local
+```
+
+`dev:local` chạy migration, thêm dữ liệu mẫu cho 30 ngày tới, rồi bật ba service, website, trang quản trị và emulator. Tắt `pnpm dev:web` trước để tránh trùng cổng 3000. Chỉ chạy với database trên localhost.
+
+- Website: http://localhost:3000. Bấm **Đăng nhập** → **Add new account** → nhập email bất kỳ.
+- Quản trị: http://localhost:5174. Đăng nhập bằng `admin@gopu.local`.
+- `pnpm db:setup` chỉ chạy migration và thêm dữ liệu mẫu.
 
 ## Chạy toàn bộ stack bằng Docker
 
@@ -40,7 +56,7 @@ docker compose ps
 
 Mở http://localhost:3000. Xem log bằng `docker compose logs -f`; dừng bằng `docker compose down` (volume `postgres-data` được giữ lại).
 
-Compose chạy public web, Identity, Supply, Booking và PostgreSQL. Zalo Mini App và operations portal **chưa** nằm trong Compose. Database Docker là `trip_trip` với ba schema `identity`, `supply`, `booking`, mở tại `127.0.0.1:5433` để xem bằng pgAdmin; PostgreSQL trên máy bạn ở cổng 5432 vẫn tách biệt.
+Compose chạy public web, Identity, Supply, Booking và PostgreSQL. Đăng nhập trong Compose cần dự án Firebase thật và thông tin xác thực phía server, chưa được cấu hình sẵn; để thử đủ luồng hãy dùng `pnpm dev:local`. Zalo Mini App và operations portal **chưa** nằm trong Compose. Database Docker là `trip_trip` với ba schema `identity`, `supply`, `booking`, mở tại `127.0.0.1:5433` để xem bằng pgAdmin; PostgreSQL trên máy bạn ở cổng 5432 vẫn tách biệt.
 
 `docker/postgres/init/001-schemas.sql` chỉ tạo schema khi volume mới được khởi tạo. **Compose không chạy Prisma migration** — chạy migration thủ công vào database dev đã chọn (xem bên dưới).
 
@@ -74,11 +90,14 @@ Toàn bộ danh sách ở [`.env.example`](./.env.example). Nhóm chính:
 | Nhóm | Biến |
 | --- | --- |
 | Database local | `IDENTITY_DATABASE_URL`, `SUPPLY_DATABASE_URL`, `BOOKING_DATABASE_URL` |
-| Auth | `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `IDENTITY_JWT_SECRET` (≥ 32 byte) |
+| Auth | `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `IDENTITY_JWT_SECRET` (≥ 32 byte), `IDENTITY_ADMIN_EMAILS` (email quản trị, cách nhau bằng dấu phẩy) |
 | Gọi nội bộ giữa service | `IDENTITY_SERVICE_URL`, `SUPPLY_SERVICE_URL`, `INTERNAL_SERVICE_KEY`, `SUPPLY_SERVICE_KEY`, `SUPPLY_ADMIN_KEY` |
 | SEPay sandbox | `SEPAY_MODE`, `SEPAY_SANDBOX_MERCHANT_ID`, `SEPAY_SANDBOX_SECRET_KEY`, `SEPAY_SANDBOX_IPN_SECRET`, `PUBLIC_WEB_ORIGIN` |
 | AI (chỉ server) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` — đặt trong `frontend/public-web/.env.local` |
-| Frontend | `NEXT_PUBLIC_IDENTITY_API_URL`, `NEXT_PUBLIC_SUPPLY_API_URL`, `NEXT_PUBLIC_BOOKING_API_URL`, `NEXT_PUBLIC_FIREBASE_*` |
+| Public web | `NEXT_PUBLIC_IDENTITY_API_URL`, `NEXT_PUBLIC_SUPPLY_API_URL`, `NEXT_PUBLIC_BOOKING_API_URL`, `NEXT_PUBLIC_FIREBASE_*` |
+| Operations portal | `VITE_IDENTITY_API_URL`, `VITE_SUPPLY_API_URL`, `VITE_BOOKING_API_URL`, `VITE_FIREBASE_*` |
+| CORS | `PUBLIC_WEB_ORIGIN` (mặc định `http://localhost:3000`), `OPERATIONS_PORTAL_ORIGIN` (mặc định `http://localhost:5174`) |
+| Test với database | `SUPPLY_TEST_DATABASE_URL`, `BOOKING_TEST_DATABASE_URL`: database bỏ đi được, đã migrate. Không đặt thì các test này được bỏ qua |
 
 `GEMINI_API_KEY` tuyệt đối không đặt sau tiền tố `NEXT_PUBLIC_` và không commit.
 
@@ -125,6 +144,7 @@ Backend test chạy trên `dist/` nên cần build trước — các package đ�
 | `AGENTS.md` | Quy ước kiến trúc, ranh giới service/database, quy trình thay đổi |
 | `Docs/ADR-001-customer-booking.md` | Ranh giới booking, state machine, thanh toán sandbox |
 | `Docs/ADR-002-ai-assistant-placement.md` | Vì sao trợ lý AI đang nằm ở Next.js route thay vì booking-service |
+| `Docs/ADR-003-partner-direct-booking.md` | Luồng yêu cầu đặt chỗ, trạng thái đơn, phân quyền admin |
 | `Docs/BACKLOG.md` | Các khoảng trống đã rà soát (P0/P1) và thứ tự ưu tiên |
 | `frontend/public-web/DESIGN.md` | Màu, typography, quy tắc thị giác của public web |
 | `frontend/public-web/PRODUCT.md` | Người dùng, nguyên tắc nội dung (không trình bày dữ liệu chưa xác minh như dữ liệu thật) |
@@ -132,7 +152,7 @@ Backend test chạy trên `dist/` nên cần build trước — các package đ�
 ## Nguyên tắc
 
 - Mỗi service sở hữu schema riêng; không đọc chéo database, chỉ trao đổi qua API/event.
-- OpenAPI ở `packages/api-contracts/openapi.yaml` là nguồn hợp đồng. Hiện **chưa** khớp hoàn toàn với code (thiếu `/holds/{id}/extend`, IPN, `/admin/*`) — xem backlog.
+- OpenAPI ở `packages/api-contracts/openapi.yaml` là nguồn hợp đồng. Thêm hoặc đổi endpoint thì sửa file này trong cùng PR.
 - Không commit `.env`, secret, dữ liệu khách hàng hoặc chứng từ thanh toán.
 - Không hiển thị giá/giờ/chỗ chưa xác minh như dữ liệu thật. Dữ liệu minh họa phải được đánh dấu trong UI.
 - AI chỉ đề xuất; không có tool tạo/huỷ/thanh toán booking.

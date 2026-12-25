@@ -58,15 +58,23 @@ export class SupplyService {
   }
 
   async listing(id: string) {
-    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 60, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
+    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 120, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
     if (!item) throw new NotFoundException('Listing not found');
-    return item;
+    const slotIds = item.offerings.flatMap(offering => offering.slots.map(slot => slot.id));
+    const used = await this.db.inventoryHold.groupBy({ by: ['slotId'], where: { slotId: { in: slotIds }, ...consumesInventory() }, _sum: { quantity: true } });
+    const usedBySlot = new Map(used.map(row => [row.slotId, row._sum.quantity ?? 0]));
+    return { ...item, offerings: item.offerings.map(offering => ({ ...offering, slots: offering.slots.map(slot => ({ ...slot, remaining: Math.max(0, slot.capacity - (usedBySlot.get(slot.id) ?? 0)) })) })) };
+  }
+
+  /** Every status, newest first, with upcoming slots: the operations view. */
+  async adminListings() {
+    return this.db.listing.findMany({ take: 200, orderBy: { updatedAt: 'desc' }, include: { offerings: { orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() } }, take: 60, orderBy: { dateTime: 'asc' } } } } } });
   }
 
   async createHold(input: HoldInput) {
     const date = validateHoldInput(input);
     const requestHash = createHash('sha256').update(JSON.stringify({ offeringId: input.offeringId, dateTime: date.toISOString(), quantity: input.quantity, bookingId: input.bookingId ?? null })).digest('hex');
-    const existing = await this.db.inventoryHold.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+    const existing = await this.db.inventoryHold.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: holdListing });
     if (existing) return this.sameHold(existing, requestHash);
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -74,14 +82,14 @@ export class SupplyService {
           const slot = await tx.inventorySlot.findUnique({ where: { offeringId_dateTime: { offeringId: input.offeringId, dateTime: date } }, include: { offering: { include: { listing: true } } } });
           if (!slot || slot.blocked || !slot.offering.active || slot.offering.listing.status !== 'PUBLISHED') throw new NotFoundException('Available slot not found');
           if (input.quantity < slot.offering.minGuests || input.quantity > slot.offering.maxGuests) throw new BadRequestException('Quantity outside offering limits');
-          const used = await tx.inventoryHold.aggregate({ where: { slotId: slot.id, OR: [{ status: HoldStatus.CONFIRMED }, { status: HoldStatus.ACTIVE, expiresAt: { gt: new Date() } }] }, _sum: { quantity: true } });
+          const used = await tx.inventoryHold.aggregate({ where: { slotId: slot.id, ...consumesInventory() }, _sum: { quantity: true } });
           if ((used._sum.quantity ?? 0) + input.quantity > slot.capacity) throw new ConflictException('Not enough availability');
-          return tx.inventoryHold.create({ data: { slotId: slot.id, bookingId: input.bookingId, idempotencyKey: input.idempotencyKey, requestHash, quantity: input.quantity, unitPriceVnd: slot.offering.unitPriceVnd, category: slot.offering.listing.category, cancellationPolicy: slot.offering.cancellation, partnerRef: slot.offering.listing.partnerRef, expiresAt: new Date(Date.now() + 15 * 60000) } });
+          return tx.inventoryHold.create({ data: { slotId: slot.id, bookingId: input.bookingId, idempotencyKey: input.idempotencyKey, requestHash, quantity: input.quantity, unitPriceVnd: slot.offering.unitPriceVnd, category: slot.offering.listing.category, cancellationPolicy: slot.offering.cancellation, partnerRef: slot.offering.listing.partnerRef, expiresAt: new Date(Date.now() + 15 * 60000) }, include: holdListing });
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         return presentHold(hold);
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-          const found = await this.db.inventoryHold.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+          const found = await this.db.inventoryHold.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: holdListing });
           if (found) return this.sameHold(found, requestHash);
         }
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034' && attempt < 2) continue;
@@ -91,7 +99,7 @@ export class SupplyService {
     throw new ConflictException('Hold could not be created');
   }
 
-  private sameHold(hold: { requestHash: string; id: string; expiresAt: Date; unitPriceVnd: number; quantity: number; status: HoldStatus; category: ServiceCategory; cancellationPolicy: string; partnerRef: string | null }, hash: string) {
+  private sameHold(hold: PresentableHold & { requestHash: string }, hash: string) {
     if (hold.requestHash !== hash) throw new ConflictException('Idempotency key reused with different request');
     return presentHold(hold);
   }
@@ -99,15 +107,21 @@ export class SupplyService {
   async transitionHold(id: string, action: 'confirm' | 'release') {
     const found = await this.db.inventoryHold.findUnique({ where: { id } });
     if (!found) throw new NotFoundException('Hold not found');
-    if (action === 'release' && found.status === HoldStatus.RELEASED) return presentHold(found);
+    if (action === 'release') {
+      // Idempotent, and valid for confirmed holds: cancelling a confirmed booking must return its places.
+      await this.db.inventoryHold.updateMany({ where: { id, status: { in: [HoldStatus.ACTIVE, HoldStatus.CONFIRMED] } }, data: { status: HoldStatus.RELEASED } });
+      return presentHold(await this.db.inventoryHold.findUniqueOrThrow({ where: { id } }));
+    }
     if (action === 'confirm' && found.status === HoldStatus.CONFIRMED) return presentHold(found);
     if (found.status !== HoldStatus.ACTIVE || found.expiresAt <= new Date()) {
       if (found.status === HoldStatus.ACTIVE && found.expiresAt <= new Date()) await this.db.inventoryHold.updateMany({ where: { id, status: HoldStatus.ACTIVE }, data: { status: HoldStatus.EXPIRED } });
       throw new ConflictException('Hold no longer active');
     }
-    const updated = await this.db.inventoryHold.updateMany({ where: { id, status: HoldStatus.ACTIVE, expiresAt: { gt: new Date() } }, data: { status: action === 'confirm' ? HoldStatus.CONFIRMED : HoldStatus.RELEASED } });
-    if (updated.count === 0) throw new ConflictException('Hold changed');
-    return presentHold((await this.db.inventoryHold.findUniqueOrThrow({ where: { id } })));
+    const updated = await this.db.inventoryHold.updateMany({ where: { id, status: HoldStatus.ACTIVE, expiresAt: { gt: new Date() } }, data: { status: HoldStatus.CONFIRMED } });
+    const current = await this.db.inventoryHold.findUniqueOrThrow({ where: { id } });
+    // A concurrent confirm is the same outcome; anything else means the hold was lost.
+    if (updated.count === 0 && current.status !== HoldStatus.CONFIRMED) throw new ConflictException('Hold changed');
+    return presentHold(current);
   }
 
   async extendHold(id: string) {
@@ -150,6 +164,19 @@ export class SupplyService {
     return this.db.offering.create({ data: { listingId, titleVi: data.titleVi, titleEn: data.titleEn, unitPriceVnd: price, capacity, minGuests, maxGuests, durationMinutes: data.durationMinutes === undefined ? null : positiveInt(data.durationMinutes), cancellation: data.cancellation ?? 'FLEXIBLE' } });
   }
 
+  async updateOffering(id: string, data: any) {
+    const found = await this.db.offering.findUnique({ where: { id } });
+    if (!found) throw new NotFoundException('Offering not found');
+    const allowed: Prisma.OfferingUpdateInput = {};
+    if (data?.unitPriceVnd !== undefined) allowed.unitPriceVnd = positiveInt(data.unitPriceVnd, true);
+    if (typeof data?.active === 'boolean') allowed.active = data.active;
+    if (typeof data?.titleVi === 'string' && data.titleVi.trim()) allowed.titleVi = data.titleVi.trim();
+    if (typeof data?.titleEn === 'string' && data.titleEn.trim()) allowed.titleEn = data.titleEn.trim();
+    if (!Object.keys(allowed).length) throw new BadRequestException('Nothing to update');
+    // Existing holds and bookings keep the price they were created with.
+    return this.db.offering.update({ where: { id }, data: allowed });
+  }
+
   async upsertSlot(offeringId: string, data: any) {
     const dateTime = new Date(data?.dateTime);
     const capacity = positiveInt(data?.capacity, true);
@@ -160,7 +187,7 @@ export class SupplyService {
     return this.db.$transaction(async tx => {
       const existing = await tx.inventorySlot.findUnique({ where: { offeringId_dateTime: { offeringId, dateTime } } });
       if (existing) {
-        const used = await tx.inventoryHold.aggregate({ where: { slotId: existing.id, OR: [{ status: HoldStatus.CONFIRMED }, { status: HoldStatus.ACTIVE, expiresAt: { gt: new Date() } }] }, _sum: { quantity: true } });
+        const used = await tx.inventoryHold.aggregate({ where: { slotId: existing.id, ...consumesInventory() }, _sum: { quantity: true } });
         if ((used._sum.quantity ?? 0) > capacity || (data.blocked && (used._sum.quantity ?? 0) > 0)) throw new ConflictException('Existing reservations exceed new capacity');
       }
       return tx.inventorySlot.upsert({ where: { offeringId_dateTime: { offeringId, dateTime } }, create: { offeringId, dateTime, capacity, blocked: data.blocked ?? false }, update: { capacity, blocked: data.blocked ?? false } });
@@ -183,6 +210,19 @@ function finiteOptional(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new BadRequestException('Invalid coordinate');
   return value;
 }
-function presentHold(hold: { id: string; expiresAt: Date; unitPriceVnd: number; quantity: number; status: HoldStatus; category: ServiceCategory; cancellationPolicy: string; partnerRef: string | null }) {
-  return { id: hold.id, expiresAt: hold.expiresAt.toISOString(), unitPriceVnd: hold.unitPriceVnd, totalPriceVnd: hold.unitPriceVnd * hold.quantity, category: hold.category, cancellationPolicy: hold.cancellationPolicy, partnerRef: hold.partnerRef, status: hold.status };
+const holdListing = { slot: { include: { offering: { include: { listing: { select: { id: true, titleVi: true, titleEn: true } } } } } } } satisfies Prisma.InventoryHoldInclude;
+
+/** Holds that currently take places: confirmed ones, and active ones that have not run out. */
+function consumesInventory(): Prisma.InventoryHoldWhereInput {
+  return { OR: [{ status: HoldStatus.CONFIRMED }, { status: HoldStatus.ACTIVE, expiresAt: { gt: new Date() } }] };
+}
+
+type PresentableHold = {
+  id: string; expiresAt: Date; unitPriceVnd: number; quantity: number; status: HoldStatus; category: ServiceCategory; cancellationPolicy: string; partnerRef: string | null;
+  slot?: { offering: { titleVi: string; titleEn: string; listing: { id: string; titleVi: string; titleEn: string } } };
+};
+
+function presentHold(hold: PresentableHold) {
+  const offering = hold.slot?.offering;
+  return { id: hold.id, expiresAt: hold.expiresAt.toISOString(), unitPriceVnd: hold.unitPriceVnd, totalPriceVnd: hold.unitPriceVnd * hold.quantity, category: hold.category, cancellationPolicy: hold.cancellationPolicy, partnerRef: hold.partnerRef, status: hold.status, ...(offering ? { listingId: offering.listing.id, titleVi: offering.listing.titleVi, titleEn: offering.listing.titleEn, offeringTitleVi: offering.titleVi, offeringTitleEn: offering.titleEn } : {}) };
 }

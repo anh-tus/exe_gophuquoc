@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Icon from '../ui/Icon';
+import { useAuth } from '../../lib/auth';
+import { bookingCopy } from '../../lib/i18n';
 import { useToast } from '../ui/Toast';
 
 interface HeaderProps {
@@ -20,12 +22,22 @@ export default function HeaderSection({
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const toast = useToast();
+  const { status, profile, signIn, signOut } = useAuth();
+  const account = bookingCopy[lang].account;
+  const signedIn = status === 'signedIn';
+  const toggleAccount = () => {
+    if (status === 'unconfigured') {
+      toast(account.unconfigured);
+      return;
+    }
+    (signedIn ? signOut() : signIn()).catch(() => toast(account.failed));
+  };
 
   const navItems = [
     { id: 'home', labelVi: 'Trang chủ', labelEn: 'Home' },
     { id: 'services', labelVi: 'Dịch vụ & đánh giá', labelEn: 'Services & Reviews' },
     { id: 'itinerary', labelVi: 'Lập kế hoạch GOPU AI', labelEn: 'GOPU AI Planner', hasSparkle: true },
-    { id: 'requests', labelVi: 'Yêu cầu mẫu', labelEn: 'Sample Requests' },
+    { id: 'requests', labelVi: 'Đơn của tôi', labelEn: 'My bookings' },
     { id: 'price-table', labelVi: 'Bảng giá', labelEn: 'Price Standard' },
   ];
 
@@ -120,16 +132,16 @@ export default function HeaderSection({
             <span>{lang === 'vi' ? 'Lịch trình đã lưu' : 'Saved itineraries'}</span>
           </button>
 
-          {/* User Profile Avatar */}
+          {/* Account */}
           <button
             type="button"
-            onClick={() =>
-              toast(lang === 'vi' ? 'Tài khoản GOPU sẽ khả dụng khi bật đăng nhập.' : 'GOPU accounts arrive with sign-in.')
-            }
-            aria-label={lang === 'vi' ? 'Tài khoản GOPU' : 'GOPU account'}
-            className="w-11 h-11 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shadow-sm hover:ring-2 hover:ring-emerald-400 transition-all flex-shrink-0"
+            onClick={toggleAccount}
+            disabled={status === 'loading'}
+            title={profile?.displayName ?? undefined}
+            className="min-h-11 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center gap-1.5 font-bold text-xs whitespace-nowrap disabled:opacity-60"
           >
             <Icon name="user" className="h-4 w-4" />
+            <span>{signedIn ? account.signOut : account.signIn}</span>
           </button>
         </div>
 
@@ -203,6 +215,14 @@ export default function HeaderSection({
                 <span>{lang === 'vi' ? item.labelVi : item.labelEn}</span>
               </button>
             ))}
+            <button
+              type="button"
+              disabled={status === 'loading'}
+              onClick={toggleAccount}
+              className="text-left px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+            >
+              {signedIn ? account.signOut : account.signIn}
+            </button>
             <div className="pt-3">
               <button
                 onClick={() => {

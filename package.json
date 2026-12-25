@@ -4,6 +4,8 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "turbo dev --continue",
+    "dev:local": "node scripts/dev-local.mjs",
+    "db:setup": "node scripts/dev-local.mjs setup",
     "dev:zalo": "pnpm --filter @pqlc/zalo-mini dev",
     "dev:web": "pnpm --filter @pqlc/public-web dev",
     "dev:portal": "pnpm --filter @pqlc/operations-portal dev",

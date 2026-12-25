@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import './globals.css';
 import ExtensionCleaner from '../components/ui/ExtensionCleaner';
+import AuthProvider from '../lib/auth';
 import ToastProvider from '../components/ui/Toast';
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi" className={beVietnamPro.variable} suppressHydrationWarning={isDev}>
       <body suppressHydrationWarning={isDev}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
         {/* Browser extensions inject attributes that break hydration in dev only. */}
         {isDev && <ExtensionCleaner />}
       </body>

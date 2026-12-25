@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
-import { requireKey } from './access';
+import { requireAdmin, requireKey } from './access';
 import { HoldInput, SupplyService } from './supply.service';
 
 @Controller()
@@ -36,27 +36,39 @@ export class SupplyController {
     return this.supply.extendHold(id);
   }
 
+  @Get('admin/listings')
+  async adminListings(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined) {
+    await requireAdmin(key, authorization);
+    return this.supply.adminListings();
+  }
+
   @Post('admin/listings')
-  createListing(@Headers('x-admin-key') key: string | undefined, @Body() input: unknown) {
-    requireKey(key, process.env.SUPPLY_ADMIN_KEY);
+  async createListing(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
     return this.supply.createListing(input);
   }
 
   @Patch('admin/listings/:id')
-  updateListing(@Headers('x-admin-key') key: string | undefined, @Param('id') id: string, @Body() input: unknown) {
-    requireKey(key, process.env.SUPPLY_ADMIN_KEY);
+  async updateListing(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
     return this.supply.updateListing(id, input);
   }
 
   @Post('admin/listings/:id/offerings')
-  createOffering(@Headers('x-admin-key') key: string | undefined, @Param('id') id: string, @Body() input: unknown) {
-    requireKey(key, process.env.SUPPLY_ADMIN_KEY);
+  async createOffering(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
     return this.supply.createOffering(id, input);
   }
 
+  @Patch('admin/offerings/:id')
+  async updateOffering(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
+    return this.supply.updateOffering(id, input);
+  }
+
   @Post('admin/offerings/:id/slots')
-  upsertSlot(@Headers('x-admin-key') key: string | undefined, @Param('id') id: string, @Body() input: unknown) {
-    requireKey(key, process.env.SUPPLY_ADMIN_KEY);
+  async upsertSlot(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
     return this.supply.upsertSlot(id, input);
   }
 }

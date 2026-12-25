@@ -8,10 +8,16 @@ datasource db {
   url      = env("IDENTITY_DATABASE_URL")
 }
 
+enum CustomerRole {
+  CUSTOMER
+  ADMIN
+}
+
 model Customer {
   id              String             @id @default(uuid()) @db.Uuid
   displayName     String?            @db.VarChar(80)
   preferredLocale String             @default("vi") @db.VarChar(2)
+  role            CustomerRole       @default(CUSTOMER)
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   identities      ExternalIdentity[]

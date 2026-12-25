@@ -35,6 +35,11 @@ services:
     environment:
       PORT: "3101"
       IDENTITY_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=identity
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      IDENTITY_JWT_SECRET: ${IDENTITY_JWT_SECRET:-}
+      IDENTITY_ADMIN_EMAILS: ${IDENTITY_ADMIN_EMAILS:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +62,11 @@ services:
     environment:
       PORT: "3102"
       SUPPLY_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=supply
+      IDENTITY_SERVICE_URL: http://identity-service:3101
+      SUPPLY_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
+      SUPPLY_ADMIN_KEY: ${SUPPLY_ADMIN_KEY:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,6 +89,12 @@ services:
     environment:
       PORT: "3103"
       BOOKING_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=booking
+      IDENTITY_SERVICE_URL: http://identity-service:3101
+      SUPPLY_SERVICE_URL: http://supply-service:3102
+      # Must be the key Supply expects.
+      INTERNAL_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy

@@ -2,6 +2,8 @@ node_modules/
 .pnpm-store/
 .docker-cli-local/
 .turbo/
+.local/
+firebase-debug.log
 .next/
 .next-dev/
 dist/

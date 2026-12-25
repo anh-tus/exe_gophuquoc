@@ -1,16 +1,21 @@
-import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { PrismaClient } from '../generated/client';
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BookingStatus, Prisma } from '../generated/client';
 import { createHash } from 'node:crypto';
 import { refundPercent, type CancellationCategory } from './cancellation';
+import { PrismaService } from './prisma.service';
+import { parseSlotRequest } from './request-input';
 import { signedSandboxForm, validSecret } from './sepay';
 
-type Customer = { customerId: string; displayName?: string; preferredLocale?: string };
-type Hold = { id: string; expiresAt: string; unitPriceVnd: number; totalPriceVnd: number; status: string; category: string; cancellationPolicy: string };
+type Customer = { customerId: string; displayName?: string; preferredLocale?: string; role?: string };
+type Hold = { id: string; expiresAt: string; unitPriceVnd: number; totalPriceVnd: number; status: string; category: string; cancellationPolicy: string; listingId?: string; titleVi?: string; titleEn?: string };
+const HOUR = 3_600_000;
+const OPEN_REQUEST: BookingStatus[] = ['PENDING_PARTNER', 'ESCALATED'];
+const CANCELLABLE: BookingStatus[] = ['AWAITING_DEPOSIT', 'PENDING_PARTNER', 'ESCALATED', 'CONFIRMED'];
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 @Injectable()
 export class BookingService {
-  private readonly db = new PrismaClient();
+  constructor(private readonly db: PrismaService) {}
 
   async customer(authorization?: string): Promise<Customer> {
     if (!authorization?.startsWith('Bearer ')) throw new UnauthorizedException('Sign in required');
@@ -24,6 +29,12 @@ export class BookingService {
     const value = await response.json() as Customer;
     if (!value.customerId) throw new UnauthorizedException('Invalid identity response');
     return value;
+  }
+
+  async admin(authorization?: string): Promise<Customer> {
+    const profile = await this.customer(authorization);
+    if (profile.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+    return profile;
   }
 
   async list(customerId: string) {
@@ -47,6 +58,7 @@ export class BookingService {
         body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
       });
     } catch { throw new BadGatewayException('Inventory service unavailable'); }
+    if (response.status === 400) throw new BadRequestException('This service does not accept that time or quantity');
     if (!response.ok) throw new ConflictException('Inventory is unavailable');
     return response.json();
   }
@@ -70,6 +82,7 @@ export class BookingService {
           holdId: hold.id, startsAt, quantity: body.quantity, totalPriceVnd: hold.totalPriceVnd,
           depositVnd: Math.ceil(hold.totalPriceVnd * 0.2), holdExpiresAt: new Date(hold.expiresAt),
           category: hold.category, cancellationPolicy: hold.cancellationPolicy,
+          listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn,
         } });
         await tx.bookingAudit.create({ data: { bookingId: booking.id, actorId: customerId, action: 'CREATE_INSTANT', toStatus: booking.status } });
         await tx.outboxEvent.create({ data: { aggregateId: booking.id, type: 'booking.created', payload: { bookingId: booking.id, customerId } } });
@@ -88,6 +101,7 @@ export class BookingService {
     const requestHash = hash(body);
     const prior = await this.db.booking.findUnique({ where: { customerId_idempotencyKey: { customerId, idempotencyKey } } });
     if (prior) { if (prior.requestHash !== requestHash) throw new ConflictException('Idempotency key reused for another request'); return prior; }
+    if (body?.startsAt !== undefined) return this.createSlotRequest(customerId, idempotencyKey, requestHash, body);
     if (typeof body?.message !== 'string' || body.message.trim().length < 10 || body.message.length > 2000) throw new BadRequestException('Describe your request (10–2000 characters)');
     const now = Date.now();
     return this.db.$transaction(async tx => {
@@ -102,20 +116,131 @@ export class BookingService {
     });
   }
 
+  /** Request for a dated slot, paid directly to the partner. See ADR-003. */
+  private async createSlotRequest(customerId: string, idempotencyKey: string, requestHash: string, body: unknown) {
+    const input = parseSlotRequest(body);
+    const hold = await this.supply('/v1/holds', { offeringId: input.offeringId, dateTime: input.startsAt.toISOString(), quantity: input.quantity, idempotencyKey: hash([customerId, idempotencyKey]) }) as Hold;
+    if (!hold?.id || !Number.isSafeInteger(hold.totalPriceVnd) || hold.totalPriceVnd < 0 || !hold.category || !hold.cancellationPolicy) throw new BadGatewayException('Invalid inventory quote');
+    try {
+      // 15 minutes is meant for a checkout; a person has to answer this one.
+      const extended = await this.supply(`/v1/holds/${hold.id}/extend`, {}) as Hold;
+      const holdExpiresAt = new Date(extended.expiresAt);
+      return await this.db.$transaction(async tx => {
+        const booking = await tx.booking.create({ data: {
+          customerId, idempotencyKey, requestHash, kind: 'REQUEST', status: 'PENDING_PARTNER', offeringId: input.offeringId,
+          holdId: hold.id, holdExpiresAt, startsAt: input.startsAt, quantity: input.quantity, totalPriceVnd: hold.totalPriceVnd,
+          category: hold.category, cancellationPolicy: hold.cancellationPolicy, listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn,
+          contactName: input.contactName, contactPhone: input.contactPhone, note: input.note,
+          partnerDeadline: new Date(Date.now() + HOUR), adminDeadline: holdExpiresAt,
+        } });
+        await this.record(tx, booking.id, customerId, 'CREATE_REQUEST', null, 'PENDING_PARTNER', 'booking.requested');
+        return booking;
+      });
+    } catch (error) {
+      const existing = await this.db.booking.findUnique({ where: { customerId_idempotencyKey: { customerId, idempotencyKey } } });
+      if (existing) { if (existing.requestHash !== requestHash) throw new ConflictException('Idempotency key reused for another request'); return existing; }
+      await this.supply(`/v1/holds/${hold.id}/release`, {}).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  private async record(tx: Prisma.TransactionClient, bookingId: string, actorId: string, action: string, fromStatus: string | null, toStatus: string, event: string, extra: Record<string, number> = {}) {
+    await tx.bookingAudit.create({ data: { bookingId, actorId, action, fromStatus, toStatus } });
+    await tx.outboxEvent.create({ data: { aggregateId: bookingId, type: event, payload: { bookingId, ...extra } } });
+  }
+
+  /** Moves a booking only if nobody else moved it first. Returns false when the race was lost. */
+  private async move(booking: { id: string; status: BookingStatus }, to: BookingStatus, actorId: string, action: string, event: string, data: Prisma.BookingUpdateManyMutationInput = {}, extra: Record<string, number> = {}): Promise<boolean> {
+    return this.db.$transaction(async tx => {
+      const moved = await tx.booking.updateMany({ where: { id: booking.id, status: booking.status }, data: { ...data, status: to } });
+      if (!moved.count) return false;
+      await this.record(tx, booking.id, actorId, action, booking.status, to, event, extra);
+      return true;
+    });
+  }
+
+  /** Best effort now; the maintenance job retries while the flag is set. */
+  private async returnPlaces(id: string, holdId: string): Promise<void> {
+    try {
+      await this.supply(`/v1/holds/${holdId}/release`, {});
+      await this.db.booking.update({ where: { id }, data: { holdReleasePending: false } });
+    } catch { /* still flagged */ }
+  }
+
   async cancel(id: string, customerId: string) {
     const booking = await this.get(id, customerId);
-    if (['CANCELLED', 'EXPIRED', 'COMPLETED'].includes(booking.status)) throw new ConflictException('Booking cannot be cancelled');
+    return this.cancelBooking(booking, customerId, 'CUSTOMER', 'CANCEL', null);
+  }
+
+  private async cancelBooking(booking: Awaited<ReturnType<BookingService['get']>>, actorId: string, cancelledBy: 'CUSTOMER' | 'ADMIN', action: string, cancelReason: string | null) {
+    const { id } = booking;
+    if (!CANCELLABLE.includes(booking.status)) throw new ConflictException('Booking cannot be cancelled');
+    if (booking.status === 'CONFIRMED' && booking.startsAt && booking.startsAt <= new Date()) throw new ConflictException('The service has already started');
     const percent = booking.startsAt && booking.category && booking.cancellationPolicy
-      ? refundPercent({ category: booking.category as CancellationCategory, policy: booking.cancellationPolicy as 'FLEXIBLE' | 'NON_REFUNDABLE', startsAt: booking.startsAt, now: new Date() })
+      ? refundPercent({ category: booking.category as CancellationCategory, policy: booking.cancellationPolicy as 'FLEXIBLE' | 'NON_REFUNDABLE', startsAt: booking.startsAt, now: new Date(), partnerFault: cancelledBy === 'ADMIN' })
       : 0;
-    const updated = await this.db.$transaction(async tx => {
-      const result = await tx.booking.update({ where: { id, status: booking.status }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
-      await tx.bookingAudit.create({ data: { bookingId: id, actorId: customerId, action: 'CANCEL', fromStatus: booking.status, toStatus: 'CANCELLED' } });
-      await tx.outboxEvent.create({ data: { aggregateId: id, type: 'booking.cancelled', payload: { bookingId: id, refundPercent: percent } } });
-      return result;
-    });
-    if (booking.holdId) await this.supply(`/v1/holds/${booking.holdId}/release`, {}).catch(() => undefined);
-    return { booking: updated, estimatedRefundPercent: percent, refundStatus: 'NOT_INITIATED' };
+    const moved = await this.move(booking, 'CANCELLED', actorId, action, 'booking.cancelled', { cancelledAt: new Date(), cancelledBy, cancelReason, holdReleasePending: Boolean(booking.holdId) }, { refundPercent: percent });
+    if (!moved) throw new ConflictException('Booking changed, reload and try again');
+    if (booking.holdId) await this.returnPlaces(id, booking.holdId);
+    return { booking: await this.db.booking.findUniqueOrThrow({ where: { id } }), estimatedRefundPercent: percent, refundStatus: 'NOT_INITIATED' };
+  }
+
+  async adminList(status?: string) {
+    if (status && !(status in BookingStatus)) throw new BadRequestException('Unknown status');
+    return this.db.booking.findMany({ where: status ? { status: status as BookingStatus } : {}, orderBy: { createdAt: 'desc' }, take: 200, include: { audits: { orderBy: { createdAt: 'asc' } } } });
+  }
+
+  private async anyBooking(id: string) {
+    const booking = await this.db.booking.findUnique({ where: { id }, include: { review: true } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    return booking;
+  }
+
+  async adminConfirm(id: string, adminId: string): Promise<Awaited<ReturnType<BookingService['anyBooking']>>> {
+    const booking = await this.anyBooking(id);
+    if (booking.status === 'CONFIRMED') return booking;
+    if (!OPEN_REQUEST.includes(booking.status)) throw new ConflictException('Booking is not waiting for confirmation');
+    if (!booking.holdId || !booking.startsAt) throw new ConflictException('Concierge requests have no slot to confirm');
+    if (booking.startsAt <= new Date()) throw new ConflictException('The requested time has passed');
+    // Supply first: it refuses when the hold ran out, so places are never promised twice.
+    await this.supply(`/v1/holds/${booking.holdId}/confirm`, {});
+    if (!await this.move(booking, 'CONFIRMED', adminId, 'ADMIN_CONFIRM', 'booking.confirmed')) {
+      const current = await this.anyBooking(id);
+      if (current.status === 'CONFIRMED') return current;
+      if (current.status === 'ESCALATED') return this.adminConfirm(id, adminId);
+      // Cancelled or expired while we were confirming: give the places back.
+      await this.db.booking.update({ where: { id }, data: { holdReleasePending: true } });
+      await this.returnPlaces(id, booking.holdId);
+      throw new ConflictException('Booking changed, reload and try again');
+    }
+    return this.anyBooking(id);
+  }
+
+  async adminCancel(id: string, adminId: string, body: any) {
+    const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
+    if (reason.length < 3 || reason.length > 500) throw new BadRequestException('A reason is required (3–500 characters)');
+    return this.cancelBooking(await this.anyBooking(id), adminId, 'ADMIN', 'ADMIN_CANCEL', reason);
+  }
+
+  async adminDeliver(id: string, adminId: string) {
+    const booking = await this.anyBooking(id);
+    if (booking.status !== 'CONFIRMED') throw new ConflictException('Only confirmed bookings can be marked as delivered');
+    if (!booking.startsAt || booking.startsAt > new Date()) throw new ConflictException('The service has not started yet');
+    if (!await this.move(booking, 'SERVICE_DELIVERED', adminId, 'ADMIN_DELIVERED', 'booking.delivered', { deliveredAt: new Date() })) throw new ConflictException('Booking changed, reload and try again');
+    return this.anyBooking(id);
+  }
+
+  /** Time-based transitions. Every step is conditional, so overlapping runs are harmless. */
+  async runMaintenance(now = new Date()): Promise<void> {
+    const batch = { take: 100, orderBy: { createdAt: 'asc' as const } };
+    const expired = await this.db.booking.findMany({ ...batch, where: { status: { in: ['AWAITING_DEPOSIT', ...OPEN_REQUEST] }, holdId: { not: null }, holdExpiresAt: { lte: now } } });
+    for (const booking of expired) await this.move(booking, 'EXPIRED', 'SYSTEM', 'EXPIRE', 'booking.expired', { holdReleasePending: true });
+    const overdue = await this.db.booking.findMany({ ...batch, where: { status: 'PENDING_PARTNER', holdId: { not: null }, partnerDeadline: { lte: now } } });
+    for (const booking of overdue) await this.move(booking, 'ESCALATED', 'SYSTEM', 'ESCALATE', 'booking.escalated');
+    const delivered = await this.db.booking.findMany({ ...batch, where: { status: 'SERVICE_DELIVERED', deliveredAt: { lte: new Date(now.getTime() - 24 * HOUR) } } });
+    for (const booking of delivered) await this.move(booking, 'COMPLETED', 'SYSTEM', 'COMPLETE', 'booking.completed', { completedAt: now });
+    const pending = await this.db.booking.findMany({ ...batch, where: { holdReleasePending: true, holdId: { not: null } } });
+    for (const booking of pending) await this.returnPlaces(booking.id, booking.holdId!);
   }
 
   async review(id: string, customerId: string, body: any) {

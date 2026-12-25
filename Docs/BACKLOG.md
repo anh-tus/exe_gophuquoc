@@ -1,22 +1,21 @@
 # Backlog kỹ thuật — các khoảng trống đã rà soát
 
-Cập nhật: 2026-11-02. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan nói **sản phẩm** cần gì, file này nói **code hiện tại còn thiếu gì** để đạt được điều đó.
+Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan nói **sản phẩm** cần gì, file này nói **code hiện tại còn thiếu gì** để đạt được điều đó.
 
 Đánh dấu `[x]` khi xong và ghi ngày. Mỗi mục nên có PR riêng, không gộp.
 
 ## P0 — Chặn luồng nghiệp vụ
 
-- [ ] **Nối public web với backend thật.**
-      Hiện `app/catalog.ts` + `localStorage` là nguồn duy nhất; không có lời gọi nào tới `NEXT_PUBLIC_*_API_URL`.
-      Xong khi: danh mục đọc từ `GET /v1/listings`, chi tiết từ `GET /v1/listings/{id}`, đặt chỗ gọi `POST /v1/bookings/instant` với `Idempotency-Key`, trạng thái booking đọc từ `GET /v1/bookings`.
-- [ ] **Worker hết hạn hold và outbox publisher.**
-      `booking.service.ts` ghi `outboxEvent` nhưng không có consumer; hold 15 phút không có job chuyển `EXPIRED`.
-      Xong khi: job chạy định kỳ, có test cho "hết 15 phút → EXPIRED + trả tồn", và event được đẩy đi ít nhất một lần (at-least-once).
-- [ ] **Partner accept/reject + escalation 60 phút.**
-      ADR-001 mô tả `PENDING_PARTNER → ESCALATED` nhưng chưa có endpoint hay job nào.
-- [ ] **Đồng bộ OpenAPI với code.**
-      Thiếu `/holds/{id}/extend`, `/payment/sepay-sandbox-ipn`, toàn bộ `/admin/*`.
-      Xong khi: `openapi.yaml` liệt kê đủ endpoint đang chạy và CI có bước diff.
+- [x] **Nối public web với backend thật.** 2026-12-26.
+      Danh mục, chi tiết, đăng nhập, đặt chỗ và đơn của tôi đều dùng API. Đặt chỗ đi qua `POST /v1/bookings/requests` theo ADR-003.
+- [ ] **Trang chủ và trợ lý AI đọc từ Supply.**
+      Hai phần này vẫn dùng `app/catalog.ts`; đổi giá hoặc ngừng bán trong trang quản trị chưa ảnh hưởng tới chúng.
+- [x] **Tự hết hạn đơn và trả chỗ.** 2026-12-26, `maintenance.service.ts` chạy mỗi phút.
+- [ ] **Outbox publisher và thông báo.**
+      `outboxEvent` được ghi nhưng chưa có bộ gửi, nên khách và admin phải tự mở trang để thấy thay đổi.
+      Xong khi: event được đẩy đi ít nhất một lần (at-least-once) và có email/Zalo cho đơn mới, xác nhận, hủy.
+- [x] **Xác nhận/từ chối + escalation 60 phút.** 2026-12-26, admin làm thay đối tác. Tài khoản đối tác chưa có.
+- [x] **Bổ sung endpoint còn thiếu vào OpenAPI.** 2026-12-26. Bước diff trong CI thuộc mục CI bên dưới.
 
 ## P1 — Chất lượng và an toàn
 
@@ -27,9 +26,9 @@ Cập nhật: 2026-11-02. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [ ] **ValidationPipe + exception filter toàn cục.** Hiện mỗi controller tự validate `unknown`; error shape không khớp `ErrorResponse { code, message, correlationId }` trong OpenAPI.
 - [ ] **Correlation ID + structured log.** `packages/observability` mới là stub; log đang dùng `console.*` rải rác.
 - [ ] **Health check có kiểm tra dependency.** `/v1/health` hiện trả `{ status: 'ok' }` vô điều kiện, kể cả khi DB chết.
-- [ ] **BookingService dùng PrismaService.** `booking.service.ts` tự `new PrismaClient()`; identity và supply dùng `PrismaService` có `onModuleDestroy` → rò connection.
+- [x] **BookingService dùng PrismaService.** 2026-12-26.
 - [ ] **Validate env lúc khởi động.** Thiếu biến thì fail-fast thay vì trả 503 rải rác lúc runtime.
-- [ ] **Test cho phần rủi ro tiền/tồn kho.** Idempotency trùng key, hai khách tranh slot cuối, ngưỡng hoàn cọc, chuyển trạng thái. Hiện chỉ có 2 test booking và 2 test supply.
+- [x] **Test cho phần rủi ro tiền/tồn kho.** 2026-12-26. Test cần database chỉ chạy khi đặt `SUPPLY_TEST_DATABASE_URL` / `BOOKING_TEST_DATABASE_URL`; CI phải đặt hai biến này.
 - [ ] **Xoá `*.spec.ts` chết.** `cancellation.spec.ts`, `sepay.spec.ts` không có jest trong devDependencies và không được runner nào nhặt.
 - [ ] **Pagination.** `listings` dùng `take: 100` cứng, `bookings` trả toàn bộ.
 

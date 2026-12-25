@@ -6,8 +6,8 @@
 
 Trạng thái thật của từng phần nằm ở bảng đầu `README.md`. Hai điểm dễ nhầm nhất:
 
-- Public web **chưa** gọi backend; dữ liệu dịch vụ và "yêu cầu đặt chỗ" vẫn nằm trong `localStorage`.
-- `frontend/zalo-mini` và `frontend/operations-portal` chỉ là shell, không có màn hình nghiệp vụ.
+- Trang chủ, trợ lý AI và nhà hàng trên public web vẫn dùng `app/catalog.ts`; danh mục và đặt chỗ đã gọi backend.
+- `frontend/zalo-mini` chỉ là shell. `frontend/operations-portal` chỉ dành cho admin, chưa có tài khoản đối tác.
 
 Khoảng trống đã rà soát: `Docs/BACKLOG.md`. Quyết định về trợ lý AI: `Docs/ADR-002-ai-assistant-placement.md`.
 

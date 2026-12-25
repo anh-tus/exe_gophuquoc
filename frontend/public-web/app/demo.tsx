@@ -1,84 +1,35 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import HeaderSection from '../components/landing/HeaderSection';
 import FooterSection from '../components/landing/FooterSection';
-import ServicesCatalogView, { type CatalogServiceItem } from '../components/landing/ServicesCatalogView';
+import ServicesCatalogView, { type CatalogFilter } from '../components/landing/ServicesCatalogView';
+import ListingDialog from '../components/booking/ListingDialog';
+import MyBookings from '../components/booking/MyBookings';
 import ServiceDetailPanel from '../components/booking/ServiceDetailPanel';
-import { useToast } from '../components/ui/Toast';
 import HomeLanding from './home-landing';
-import { detailFor, estimateServiceCost, priceUnitLabel, services, type Lang, type Service } from './catalog';
+import { detailFor, priceUnitLabel, services, type Lang, type Service, type ServiceCategory } from './catalog';
 import AssistantWorkspace, { type Trip } from './assistant-workspace';
+import type { ListingCategory } from '../lib/api';
+import { formatVnd } from '../lib/format';
+import { bookingCopy } from '../lib/i18n';
 import type { AssistantReply, ChatMessage, TripPreferences } from './api/assistant/logic';
 
 type View = 'home' | 'services' | 'itinerary' | 'requests';
-type Request = { code: string; serviceId: string; date: string; guests: number; total: number; time?: string };
 
-/** Fixed demo package shown by the "book the whole tour" modal. */
-const FULL_TOUR_PACKAGE = {
-  code: 'PQ-4PAX-3N2D',
-  guests: 4,
-  totalVnd: 11_840_000,
-  budgetVnd: 12_000_000,
-} as const;
+/** Restaurants are shown for inspiration only; Supply does not sell them in the MVP. */
+const LISTING_CATEGORY: Partial<Record<ServiceCategory, ListingCategory>> = { tour: 'TOUR', transport: 'TRANSPORT', wellness: 'SPA', stay: 'STAY', laundry: 'LAUNDRY' };
 
-/** ISO date in the traveller's own timezone (not UTC, so "today" is not off by one). */
-const isoDate = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-const tomorrowIso = (): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  return isoDate(date);
-};
-
-const todayIso = (): string => isoDate(new Date());
-
-const formatMoney = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 const name = (s: Service, lang: Lang) => lang === 'vi' ? s.vi : s.en;
 const description = (s: Service, lang: Lang) => lang === 'vi' ? s.descriptionVi : s.descriptionEn;
 
-/** The quantity field means something different per price unit. */
-const quantityLabel = (s: Service, lang: Lang): string => {
-  const labels: Partial<Record<Service['priceUnit'], { vi: string; en: string }>> = {
-    'per-night': { vi: 'Số đêm lưu trú', en: 'Nights' },
-    'per-vehicle': { vi: 'Số chuyến xe', en: 'Trips' },
-    'per-kg': { vi: 'Số kg dự kiến', en: 'Estimated kg' },
-  };
-  return labels[s.priceUnit]?.[lang] ?? (lang === 'vi' ? 'Số khách' : 'Guests');
-};
-
-/** The date input stores ISO; everything the user reads shows dd/mm/yyyy. */
-const formatDate = (iso: string): string => {
-  const [y, m, d] = iso.split('-');
-  return y && m && d ? `${d}/${m}/${y}` : iso;
-};
-
-/** Booking a table and booking a tour are not the same action. */
-const bookingHeading = (s: Service, lang: Lang): string => {
-  if (s.category === 'restaurant') {
-    return lang === 'vi' ? 'Chi tiết nhà hàng & đặt bàn' : 'Restaurant details & table booking';
-  }
-  return lang === 'vi' ? 'Chi tiết & đặt dịch vụ trực tiếp' : 'Details & direct booking';
-};
-const readJson = <T,>(key: string, fallback: T): T => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 export default function Demo() {
-  const toast = useToast();
   const [lang, setLang] = useState<Lang>('vi');
   const [view, setView] = useState<View>('home');
   const [selected, setSelected] = useState<Service | null>(null);
-  const [date, setDate] = useState<string>(tomorrowIso);
-  const [arrivalTime, setArrivalTime] = useState('19:00');
-  const [guests, setGuests] = useState(4);
+  const [listingId, setListingId] = useState<string | null>(null);
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>({});
   const [assistantSeed, setAssistantSeed] = useState('');
   const [conversation, setConversation] = useState<ChatMessage[]>([]);
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -87,13 +38,8 @@ export default function Demo() {
   const [planInterest, setPlanInterest] = useState('mixed');
   const [planBudget, setPlanBudget] = useState(12000000);
   const [tripMessage, setTripMessage] = useState('');
-  const [requests, setRequests] = useState<Request[]>([]);
-  const [success, setSuccess] = useState<Request | null>(null);
   const [weather, setWeather] = useState<{ temp: number | null; wind: number | null; wave: number | null; time: string } | null>(null);
   const [weatherState, setWeatherState] = useState<'loading' | 'ready' | 'error'>('loading');
-
-  // Booking Modal State for Full Tour or Catalog Service
-  const [fullTourBookingModal, setFullTourBookingModal] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -102,12 +48,6 @@ export default function Demo() {
       setView(initialView as View);
     }
     if (params.get('lang') === 'en') setLang('en');
-
-    setRequests(
-      readJson<Request[]>('gopu-demo-requests', []).filter(
-        (r) => r && typeof r.code === 'string' && services.some((s) => s.id === r.serviceId)
-      )
-    );
 
     const onPop = () => {
       const p = new URLSearchParams(location.search);
@@ -156,7 +96,7 @@ export default function Demo() {
     setView(next);
     setLang(nextLang);
     setSelected(null);
-    setSuccess(null);
+    setListingId(null);
     const p = new URLSearchParams(location.search);
     p.set('view', next);
     p.set('lang', nextLang);
@@ -164,20 +104,15 @@ export default function Demo() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const createRequest = () => {
-    if (!selected || !date) return;
-    const entry = {
-      code: 'DEMO-' + crypto.randomUUID().slice(0, 8).toUpperCase(),
-      serviceId: selected.id,
-      date,
-      guests,
-      total: estimateServiceCost(selected, guests, 1),
-      time: selected.category === 'restaurant' ? arrivalTime : undefined,
-    };
-    const next = [entry, ...requests];
-    setRequests(next);
-    localStorage.setItem('gopu-demo-requests', JSON.stringify(next));
-    setSuccess(entry);
+  /** Sellable services open their live listing; restaurants open an information card. */
+  const openService = (service: Service) => {
+    if (LISTING_CATEGORY[service.category]) setListingId(service.id);
+    else setSelected(service);
+  };
+
+  const explore = (category?: ServiceCategory, query?: string) => {
+    setCatalogFilter({ category: category && LISTING_CATEGORY[category], query });
+    go('services');
   };
 
   const applyPlan = (reply: Extract<AssistantReply, { kind: 'itinerary' }>) => {
@@ -211,19 +146,7 @@ export default function Demo() {
     setTripMessage(lang === 'vi' ? 'Đã tạo lịch trình mẫu từ danh mục minh họa.' : 'Sample plan created from the demo catalog.');
   };
 
-  const handleConfirmFullTourBooking = (e: React.FormEvent) => {
-    e.preventDefault();
-    const tourCode = 'TOUR-PQ-' + Math.floor(100000 + Math.random() * 900000);
-    toast(
-      lang === 'vi'
-        ? `Đã giữ chỗ trọn gói.\nMã đặt tour: ${tourCode}\nTổng chi phí: ${formatMoney(FULL_TOUR_PACKAGE.totalVnd)} (${FULL_TOUR_PACKAGE.guests} khách).\nĐội ngũ GOPU sẽ liên hệ xác nhận chuyến bay và xe đón.`
-        : `Package held.\nTour code: ${tourCode}\nTotal: ${formatMoney(FULL_TOUR_PACKAGE.totalVnd)} (${FULL_TOUR_PACKAGE.guests} guests).\nThe GOPU team will confirm your flight and pickup.`
-    );
-    setFullTourBookingModal(false);
-  };
-
   const selectedDetail = selected ? detailFor(selected.id) : undefined;
-  const isRestaurant = selected?.category === 'restaurant';
 
   return (
     <div className="site min-h-screen bg-white flex flex-col">
@@ -237,6 +160,7 @@ export default function Demo() {
               document.getElementById('price-table')?.scrollIntoView({ behavior: 'smooth' });
             }, 100);
           } else {
+            if (tabId === 'services') setCatalogFilter({});
             go(tabId as View);
           }
         }}
@@ -252,11 +176,8 @@ export default function Demo() {
             lang={lang}
             weather={weather}
             weatherState={weatherState}
-            onExplore={() => go('services')}
-            onSelectService={(service) => {
-              setSelected(service);
-              // Mở xem chi tiết và đặt dịch vụ trực tiếp tại trang chủ, không chuyển sang trang khác
-            }}
+            onExplore={explore}
+            onSelectService={openService}
             onOpenAssistant={(prompt) => {
               if (prompt) setAssistantSeed(prompt);
               go('itinerary');
@@ -274,19 +195,12 @@ export default function Demo() {
         {view === 'services' && (
           <ServicesCatalogView
             lang={lang}
-            onAddServiceToAi={(service: CatalogServiceItem) => {
-              setAssistantSeed(`Thêm dịch vụ "${service.title}" vào lịch trình`);
+            initial={catalogFilter}
+            onAskAi={(title) => {
+              setAssistantSeed(lang === 'vi' ? `Thêm dịch vụ "${title}" vào lịch trình` : `Add "${title}" to my itinerary`);
               go('itinerary');
             }}
-            onViewServiceDetail={(service: CatalogServiceItem) => {
-              // Card ids are service ids. If a card ever drifts from the catalog,
-              // open nothing rather than silently showing a different service.
-              const found = services.find((s) => s.id === service.id);
-              if (found) setSelected(found);
-            }}
-            onOpenAiPlanner={() => {
-              go('itinerary');
-            }}
+            onSelect={setListingId}
           />
         )}
 
@@ -319,354 +233,48 @@ export default function Demo() {
           </main>
         )}
 
-        {/* VIEW 4: SAMPLE REQUESTS */}
-        {view === 'requests' && (
-          <main className="max-w-5xl mx-auto px-4 py-12">
-            <div className="page-intro mb-8">
-              <span className="eyebrow text-[#087f78] text-xs font-bold uppercase tracking-wider block mb-1">
-                GOPU / Yêu cầu demo
-              </span>
-              <h1 className="text-3xl font-extrabold text-gray-900">Yêu cầu mẫu của bạn</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Các yêu cầu được lưu trên trình duyệt của bạn để trải nghiệm giao diện.
-              </p>
-            </div>
-
-            {requests.length ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {requests.map((r) => {
-                  const s = services.find((item) => item.id === r.serviceId);
-                  return (
-                    <article className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm" key={r.code}>
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-[10px] bg-emerald-50 text-[#087f78]">
-                        Đã xác nhận demo
-                      </span>
-                      <h2 className="text-base font-bold text-gray-900 mt-2 mb-1">
-                        {s ? name(s, lang) : r.serviceId}
-                      </h2>
-                      <p className="text-xs text-gray-500">Mã yêu cầu: <strong className="text-gray-900">{r.code}</strong></p>
-                      <p className="text-xs text-gray-500">
-                        Ngày: {formatDate(r.date)}
-                        {r.time ? ` • Giờ: ${r.time}` : ''}
-                        {s ? ` • ${quantityLabel(s, lang)}: ${r.guests}` : ''}
-                      </p>
-                      <strong className="text-base text-[#087f78] block mt-2">{formatMoney(r.total)}</strong>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="bg-white p-12 rounded-3xl border border-gray-200 text-center">
-                <h2 className="text-xl font-bold text-gray-700 mb-4">Bạn chưa tạo yêu cầu demo nào.</h2>
-                <button
-                  className="bg-[#087f78] text-white px-5 py-2.5 rounded-xl font-bold text-xs"
-                  onClick={() => go('services')}
-                >
-                  Khám phá dịch vụ đảo ngay
-                </button>
-              </div>
-            )}
-          </main>
-        )}
+        {/* VIEW 4: MY BOOKINGS */}
+        {view === 'requests' && <MyBookings lang={lang} onExplore={() => explore()} />}
       </div>
 
       {/* 3. Footer */}
       <FooterSection lang={lang} />
 
-      {/* MODAL 1: Single Service Detail & Booking */}
+      {listingId && <ListingDialog key={listingId} listingId={listingId} lang={lang} onClose={() => setListingId(null)} onViewBookings={() => go('requests')} />}
+
+      {/* Restaurant information. Not bookable in the MVP. */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setSelected(null);
-              setSuccess(null);
-            }
-          }}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}
         >
-          {/* Flex column, not a single scroll box: the summary bar must never be
-              scrollable past, and nothing may render in the gap beneath it. */}
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-gray-100 relative max-h-[90vh] flex flex-col overflow-hidden">
+          <div role="dialog" aria-modal="true" aria-labelledby="restaurant-title" className="bg-white rounded-3xl max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button
-              onClick={() => {
-                setSelected(null);
-                setSuccess(null);
-              }}
-              className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center text-sm font-bold shadow-md transition-colors"
+              onClick={() => setSelected(null)}
+              aria-label={bookingCopy[lang].close}
+              className="absolute top-3 right-3 z-10 w-11 h-11 rounded-full bg-white/95 text-gray-700 font-bold shadow-md"
             >
               ✕
             </button>
-
-            {success ? (
-              <div className="p-6 sm:p-8 overflow-y-auto text-center py-6">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
-                  ✓
-                </div>
-                <h3 className="text-xl font-extrabold text-gray-900 mb-1">
-                  {isRestaurant
-                    ? lang === 'vi' ? 'Đặt Bàn Thành Công!' : 'Table booked!'
-                    : lang === 'vi' ? 'Đặt Dịch Vụ Thành Công!' : 'Booking confirmed!'}
-                </h3>
-                <p className="text-xs text-gray-500 mb-2">
-                  {lang === 'vi' ? 'Dịch vụ: ' : 'Service: '}
-                  <strong className="text-gray-900">{name(selected, lang)}</strong>
-                </p>
-                <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 mb-4 inline-block text-left text-xs">
-                  <p className="text-gray-500">
-                    {lang === 'vi' ? 'Mã yêu cầu: ' : 'Request code: '}
-                    <strong className="text-[#087f78]">{success.code}</strong>
-                  </p>
-                  <p className="text-gray-500">
-                    {lang === 'vi' ? 'Ngày sử dụng: ' : 'Date: '}
-                    <strong className="text-gray-800">{formatDate(success.date)}</strong>
-                  </p>
-                  {success.time && (
-                    <p className="text-gray-500">
-                      {lang === 'vi' ? 'Giờ đến: ' : 'Arrival time: '}
-                      <strong className="text-gray-800">{success.time}</strong>
-                    </p>
-                  )}
-                  <p className="text-gray-500">
-                    {lang === 'vi' ? 'Tổng thanh toán dự kiến: ' : 'Estimated total: '}
-                    <strong className="text-[#087f78]">{formatMoney(success.total)}</strong>
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <button
-                    className="w-full sm:w-auto bg-[#087f78] hover:bg-[#066862] text-white font-bold px-6 py-2.5 rounded-xl text-xs transition-colors shadow-sm"
-                    onClick={() => {
-                      setSelected(null);
-                      setSuccess(null);
-                    }}
-                  >
-                    {lang === 'vi' ? 'Tiếp tục xem trang chủ' : 'Back to home'}
-                  </button>
-                  <button
-                    className="w-full sm:w-auto bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-5 py-2.5 rounded-xl text-xs transition-colors"
-                    onClick={() => {
-                      setSelected(null);
-                      setSuccess(null);
-                      go('requests');
-                    }}
-                  >
-                    {lang === 'vi' ? 'Xem danh sách yêu cầu' : 'View my requests'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="min-h-0 flex-1 overflow-y-auto p-6 sm:p-8">
-                {/* Header Image if present */}
-                {selected.image && (
-                  <div className="relative h-44 -mx-6 sm:-mx-8 -mt-6 sm:-mt-8 mb-4 overflow-hidden rounded-t-3xl bg-gray-100">
-                    <Image
-                      src={selected.image}
-                      alt={name(selected, lang)}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 480px"
-                      className="object-cover"
-                    />
-                    <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm text-xs font-bold tracking-normal text-gray-800 shadow-xs">
-                      📍 {selected.area}
-                    </div>
-                    {selected.rating > 0 && (
-                      <div className="absolute bottom-3 left-4 px-2.5 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-xs font-bold tracking-normal text-white flex items-center gap-1">
-                        <span className="text-amber-400">★</span> {selected.rating} ({selected.reviewCount} đánh giá)
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <span className="text-xs font-bold text-[#087f78] uppercase tracking-wider block mb-1">
-                  {bookingHeading(selected, lang)}
-                </span>
-                <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">{name(selected, lang)}</h2>
-                <p className="text-xs text-gray-500 mb-4 leading-relaxed">{description(selected, lang)}</p>
-
-                {selectedDetail && (
-                  <ServiceDetailPanel detail={selectedDetail} category={selected.category} lang={lang} />
-                )}
-
-                <div className="p-3.5 bg-emerald-50/70 border border-emerald-100 rounded-2xl mt-4 mb-4 flex items-baseline justify-between">
-                  <span className="text-xs font-semibold text-gray-600">
-                    {lang === 'vi' ? 'Mức giá niêm yết:' : 'Listed price:'}
-                  </span>
-                  <span className="text-xl font-extrabold text-[#087f78]">
-                    {formatMoney(selected.price)}{' '}
-                    <small className="text-xs font-normal text-gray-500">{priceUnitLabel(selected.priceUnit, lang)}</small>
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
-                  <div>
-                    <label htmlFor="booking-date" className="block font-bold text-gray-700 mb-1">
-                      {lang === 'vi' ? 'Ngày sử dụng' : 'Date'}
-                    </label>
-                    <input
-                      id="booking-date"
-                      type="date"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="w-full min-h-11 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                    />
-                  </div>
-                  {isRestaurant && (
-                    <div>
-                      <label htmlFor="booking-time" className="block font-bold text-gray-700 mb-1">
-                        {lang === 'vi' ? 'Giờ đến' : 'Arrival time'}
-                      </label>
-                      <input
-                        id="booking-time"
-                        type="time"
-                        value={arrivalTime}
-                        onChange={(e) => setArrivalTime(e.target.value)}
-                        className="w-full min-h-11 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                      />
-                    </div>
-                  )}
-                  <div className={isRestaurant ? 'col-span-2' : ''}>
-                    <label htmlFor="booking-qty" className="block font-bold text-gray-700 mb-1">
-                      {quantityLabel(selected, lang)}
-                    </label>
-                    <input
-                      id="booking-qty"
-                      type="number"
-                      min="1"
-                      max="30"
-                      value={guests}
-                      onChange={(e) => setGuests(Number(e.target.value))}
-                      className="w-full min-h-11 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                    />
-                  </div>
-                </div>
-
-                </div>
-
-                {/* Outside the scroll region, so it is always reachable and the
-                    content it covers can never peek out underneath it. */}
-                <div className="shrink-0 px-6 sm:px-8 py-3 bg-white border-t border-gray-100 shadow-[0_-8px_16px_-10px_rgba(16,42,44,0.18)]">
-                  <div className="flex items-center justify-between text-xs font-bold mb-2.5">
-                    <span className="text-gray-600">
-                      {lang === 'vi' ? 'Tổng chi phí ước tính:' : 'Estimated total:'}
-                    </span>
-                    <span className="text-base text-[#087f78]">
-                      {formatMoney(estimateServiceCost(selected, guests, 1))}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => setSelected(null)}
-                      className="w-1/3 min-h-11 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors"
-                    >
-                      {lang === 'vi' ? 'Đóng' : 'Close'}
-                    </button>
-                    <button
-                      onClick={createRequest}
-                      className="w-2/3 min-h-11 py-2.5 rounded-xl bg-[#087f78] hover:bg-[#066862] text-white text-xs font-extrabold shadow-md transition-colors"
-                    >
-                      {isRestaurant
-                        ? lang === 'vi' ? 'Xác Nhận Đặt Bàn (Demo)' : 'Confirm table (demo)'
-                        : lang === 'vi' ? 'Xác Nhận Giữ Chỗ (Demo)' : 'Confirm hold (demo)'}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: Full Tour 3N2D Checkout Modal */}
-      {fullTourBookingModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setFullTourBookingModal(false);
-          }}
-        >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-gray-100 relative">
-            <button
-              onClick={() => setFullTourBookingModal(false)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold"
-            >
-              ✕
-            </button>
-
-            <form onSubmit={handleConfirmFullTourBooking}>
-              <span className="text-xs font-bold text-[#087f78] uppercase tracking-wider block mb-1">
-                ĐẶT TRỌN GÓI TOUR AI GOPU
-              </span>
-              <h2 className="text-xl font-extrabold text-gray-900 mb-1">
-                Phú Quốc 3N2Đ: Thiên Đường Biển Đảo &amp; Hải Sản
-              </h2>
-              <p className="text-xs text-gray-500 mb-4">
-                Mã tour: {FULL_TOUR_PACKAGE.code} • Đoàn {FULL_TOUR_PACKAGE.guests} khách • Xe riêng &amp; Cano VIP
+            <div className="relative h-44 bg-gray-100">
+              <Image src={selected.image} alt="" fill sizes="512px" className="object-cover" />
+            </div>
+            <div className="p-6">
+              <h2 id="restaurant-title" className="text-xl font-extrabold text-gray-900">{name(selected, lang)}</h2>
+              <p className="mt-2 mb-4 text-sm leading-relaxed text-gray-700">{description(selected, lang)}</p>
+              {selectedDetail && <ServiceDetailPanel detail={selectedDetail} category={selected.category} lang={lang} />}
+              <p className="mt-4 text-sm text-gray-700">
+                {bookingCopy[lang].from} <strong className="text-[#087f78]">{formatVnd(selected.price)}</strong> {priceUnitLabel(selected.priceUnit, lang)} · {bookingCopy[lang].sample}
               </p>
-
-              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 mb-4">
-                <div className="flex items-baseline justify-between text-xs mb-1">
-                  <span className="text-gray-600 font-semibold">Tổng chi phí trọn gói:</span>
-                  <span className="text-xl font-extrabold text-[#087f78]">{formatMoney(FULL_TOUR_PACKAGE.totalVnd)}</span>
-                </div>
-                <p className="text-xs text-emerald-800">
-                  ✓ Tiết kiệm {formatMoney(FULL_TOUR_PACKAGE.budgetVnd - FULL_TOUR_PACKAGE.totalVnd)} so với ngân sách ban đầu ({formatMoney(FULL_TOUR_PACKAGE.budgetVnd)})
-                </p>
-              </div>
-
-              <div className="space-y-3 mb-5 text-xs">
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Họ tên người đại diện</label>
-                  <input
-                    required
-                    type="text"
-                    defaultValue="Nguyễn Văn A"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Số điện thoại / Zalo</label>
-                    <input
-                      required
-                      type="tel"
-                      defaultValue="0912 345 678"
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Ngày bắt đầu chuyến đi</label>
-                    <input
-                      required
-                      type="date"
-                      defaultValue={tomorrowIso()}
-                      min={todayIso()}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3 bg-gray-50 rounded-xl text-xs text-gray-500 mb-5 leading-relaxed">
-                🛡️ <strong>Cam kết GOPU:</strong> Không phụ thu ẩn, miễn phí dời chuyến khi thời tiết biển xấu, tài xế bản địa đón tại sân bay đúng giờ.
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setFullTourBookingModal(false)}
-                  className="w-1/3 py-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50"
-                >
-                  Đóng
-                </button>
-                <button
-                  type="submit"
-                  className="w-2/3 py-3 rounded-xl bg-[#087f78] hover:bg-[#066862] text-white text-xs font-extrabold shadow-lg shadow-teal-950/10 active:scale-95 transition-all"
-                >
-                  Xác Nhận Giữ Chỗ Ngay
-                </button>
-              </div>
-            </form>
+              <a
+                className="mt-4 flex min-h-11 items-center justify-center rounded-xl bg-[#087f78] hover:bg-[#066862] text-white text-sm font-bold"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selected.vi} Phú Quốc`)}`}
+              >
+                {bookingCopy[lang].catalog.directions}
+              </a>
+            </div>
           </div>
         </div>
       )}
