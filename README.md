@@ -17,7 +17,7 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 | `backend/supply-service` | **Đã có** | Listing/offering/slot, số chỗ còn lại, hold có idempotency + transaction Serializable, API quản trị |
 | `backend/booking-service` | **Đã có luồng yêu cầu** | Yêu cầu, xác nhận, từ chối, hủy, tự hết hạn, review; email qua Resend khi đã cấu hình; SEPay chỉ **sandbox** |
 | `frontend/zalo-mini` | **Shell** | Chỉ `main.tsx` + CSS, chưa có màn hình |
-| `frontend/operations-portal` | **Đã có** | Đăng nhập admin, xử lý đơn, quản lý dịch vụ, ảnh (bằng đường dẫn), vị trí, giá và lịch nhiều ngày. Chưa có tài khoản riêng cho đối tác |
+| `frontend/operations-portal` | **Đã có** | Đăng nhập admin, xử lý đơn, quản lý dịch vụ, ảnh (dán đường dẫn, hoặc tải lên khi đã cấu hình R2), vị trí, giá và lịch nhiều ngày. Chưa có tài khoản riêng cho đối tác |
 | Thanh toán production | **Chưa bật** | Legal gate chưa xong; SEPay chỉ chạy sandbox, `PAYMENT_PRIVATE_STORAGE_URL` trống thì endpoint fail closed |
 | CI, lint, format | **Có file, chưa chạy trên GitHub** | `.github/workflows/ci.yml` chạy cho mọi PR; ESLint và Prettier cấu hình ở gốc repo. Chưa format toàn bộ code |
 | Thông báo Zalo, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
@@ -94,6 +94,8 @@ Toàn bộ danh sách ở [`.env.example`](./.env.example). Nhóm chính:
 | Gọi nội bộ giữa service | `IDENTITY_SERVICE_URL`, `SUPPLY_SERVICE_URL`, `INTERNAL_SERVICE_KEY`, `SUPPLY_SERVICE_KEY`, `SUPPLY_ADMIN_KEY` |
 | SEPay sandbox | `SEPAY_MODE`, `SEPAY_SANDBOX_MERCHANT_ID`, `SEPAY_SANDBOX_SECRET_KEY`, `SEPAY_SANDBOX_IPN_SECRET`, `PUBLIC_WEB_ORIGIN` |
 | Email (Booking) | `RESEND_API_KEY`, `EMAIL_FROM` (ví dụ `GOPU <don@ten-mien>`), `BOOKING_NOTIFY_EMAILS` (admin nhận báo đơn, cách nhau bằng dấu phẩy). Đặt đủ ba biến hoặc bỏ cả ba |
+| Dữ liệu mẫu (Supply) | `SHOW_SAMPLE_LISTINGS`: `true` mới hiện và cho đặt dịch vụ mẫu. `pnpm dev:local` và Compose bật sẵn; **không bật ở bản thật** |
+| Ảnh dịch vụ (Supply) | `R2_ENDPOINT`, `R2_PHOTO_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `PHOTO_PUBLIC_URL`. Đặt đủ năm biến hoặc bỏ cả năm, xem [ADR-004](./Docs/ADR-004-listing-photos.md) |
 | AI (chỉ server) | `ASSISTANT_ENABLED` (`true` mới bật), `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` — đặt trong `frontend/public-web/.env.local` |
 | Public web | `NEXT_PUBLIC_IDENTITY_API_URL`, `NEXT_PUBLIC_SUPPLY_API_URL`, `NEXT_PUBLIC_BOOKING_API_URL`, `NEXT_PUBLIC_FIREBASE_*` |
 | Operations portal | `VITE_IDENTITY_API_URL`, `VITE_SUPPLY_API_URL`, `VITE_BOOKING_API_URL`, `VITE_FIREBASE_*` |

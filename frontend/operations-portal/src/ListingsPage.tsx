@@ -6,6 +6,7 @@ import {
 } from './api';
 import { CANCELLATION, fromListing, InfoFields, OfferingFields, TermsFields, toInfo, toTerms, type InfoForm, type ListingForm, type OfferingForm, type TermsForm } from './ListingFields';
 import ScheduleModal from './ScheduleModal';
+import { missingToPublish, plainText } from './input';
 import type { Run } from './session';
 
 type Act = <T>(action: (token: string) => Promise<T>, done: string | ((result: T) => string)) => Promise<boolean>;
@@ -115,8 +116,8 @@ export default function ListingsPage({ run }: { run: Run }) {
 
   // Read from the list, so the drawer follows every reload.
   const open = listings.find((listing) => listing.id === openId);
-  const needle = search.trim().toLocaleLowerCase('vi');
-  const shown = listings.filter((listing) => `${listing.titleVi} ${listing.area}`.toLocaleLowerCase('vi').includes(needle));
+  const needle = plainText(search.trim());
+  const shown = listings.filter((listing) => plainText(`${listing.titleVi} ${listing.area}`).includes(needle));
 
   return (
     <>
@@ -148,7 +149,11 @@ export default function ListingsPage({ run }: { run: Run }) {
                 style={{ width: 130 }}
                 value={listing.status}
                 options={(Object.keys(STATUS) as ListingStatus[]).map((value) => ({ value, label: STATUS[value] }))}
-                onChange={(status) => act((token) => updateListing(token, listing.id, { status }), 'Đã cập nhật trạng thái')}
+                onChange={(status) => {
+                  const missing = status === 'PUBLISHED' ? missingToPublish(listing) : [];
+                  if (missing.length) message.warning(`Chưa đăng bán được. Còn thiếu: ${missing.join(', ')}.`, 6);
+                  else void act((token) => updateListing(token, listing.id, { status }), 'Đã cập nhật trạng thái');
+                }}
               />
             ),
           },
@@ -198,7 +203,7 @@ export default function ListingsPage({ run }: { run: Run }) {
           if (values && visiting && await act((token) => updateListing(token, visiting.id, toInfo(values)), 'Đã lưu thông tin')) setVisiting(null);
         }}
       >
-        {visiting && <Form key={visiting.id} form={visitForm} layout="vertical" preserve={false} initialValues={fromListing(visiting)}><InfoFields /></Form>}
+        {visiting && <Form key={visiting.id} form={visitForm} layout="vertical" preserve={false} initialValues={fromListing(visiting)}><InfoFields run={run} onSale={visiting.status === 'PUBLISHED'} /></Form>}
       </Modal>
 
       <Modal open={Boolean(detailing)} title={`Điều kiện: ${detailing?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setDetailing(null)}
@@ -231,7 +236,7 @@ export default function ListingsPage({ run }: { run: Run }) {
           <Form.Item name="category" label="Danh mục" rules={required}>
             <Select options={(Object.keys(CATEGORY_LABELS) as Category[]).map((value) => ({ value, label: CATEGORY_LABELS[value] }))} />
           </Form.Item>
-          <InfoFields />
+          <InfoFields run={run} />
           <OfferingFields />
         </Form>
       </Modal>

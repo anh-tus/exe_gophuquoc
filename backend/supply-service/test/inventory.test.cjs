@@ -14,10 +14,13 @@ if (url) {
 }
 after(() => db?.$disconnect());
 
+const text = { titleVi: 'T', titleEn: 'T', descriptionVi: 'M', descriptionEn: 'D', area: 'A' };
+const pack = { titleVi: 'G', titleEn: 'G', unitPriceVnd: 1000, capacity: 1 };
+
 async function slot(capacity) {
-  const listing = await supply.createListing({ category: 'TOUR', titleVi: 'T', titleEn: 'T', area: 'A' });
+  const listing = await supply.createListing({ ...text, category: 'TOUR' });
+  const offering = await supply.createOffering(listing.id, { ...pack, capacity });
   await supply.updateListing(listing.id, { status: 'PUBLISHED' });
-  const offering = await supply.createOffering(listing.id, { titleVi: 'G', titleEn: 'G', unitPriceVnd: 1000, capacity });
   const dateTime = new Date(Date.now() + 86_400_000).toISOString();
   await supply.upsertSlot(offering.id, { dateTime, capacity });
   const remaining = async () => (await supply.listing(listing.id)).offerings[0].slots[0].remaining;
@@ -78,4 +81,46 @@ test('editing a listing keeps required text and can clear photo and position', o
   await assert.rejects(supply.updateListing(id, { titleEn: '  ' }));
   await assert.rejects(supply.updateListing(id, { latitude: 10.2 }));
   await assert.rejects(supply.updateListing(id, { latitude: 103.9, longitude: 10.2 }));
+});
+
+test('a listing goes on sale only when customers can read it in both languages and book it', options, async () => {
+  const { id } = await supply.createListing({ ...text, category: 'TOUR', descriptionEn: ' ' });
+  const publish = () => supply.updateListing(id, { status: 'PUBLISHED' });
+  await assert.rejects(publish(), /descriptionEn, offering/);
+  const offering = await supply.createOffering(id, pack);
+  await supply.updateOffering(offering.id, { active: false });
+  await assert.rejects(publish(), /offering/);
+  await supply.updateOffering(offering.id, { active: true });
+  await assert.rejects(publish(), /descriptionEn$/);
+  // The missing text may arrive in the same request.
+  assert.equal((await supply.updateListing(id, { status: 'PUBLISHED', descriptionEn: 'D' })).status, 'PUBLISHED');
+  await assert.rejects(supply.updateListing(id, { descriptionVi: '' }), /descriptionVi/);
+  assert.equal((await supply.updateListing(id, { status: 'DRAFT', descriptionVi: '' })).descriptionVi, '');
+});
+
+test('customers find a listing without typing accents', options, async () => {
+  const mark = randomUUID().slice(0, 8);
+  const { id } = await supply.createListing({ ...text, category: 'TOUR', titleVi: `Lặn ngắm san hô ${mark}`, area: 'Mũi Ông Đội' });
+  await supply.createOffering(id, pack);
+  await supply.updateListing(id, { status: 'PUBLISHED' });
+  const found = async (query) => (await supply.listings({ query: `${query} ${mark}` })).map((item) => item.id);
+  for (const query of ['san ho', 'SAN HÔ', 'lan mui ong doi']) assert.deepEqual(await found(query), [id], query);
+  assert.deepEqual(await found('san golf'), []);
+});
+
+test('sample listings are neither shown nor bookable unless switched on', options, async (t) => {
+  t.after(() => { delete process.env.SHOW_SAMPLE_LISTINGS; });
+  const { offering, hold } = await slot(3);
+  const { listingId } = offering;
+  const listed = async () => (await supply.listings({})).some((item) => item.id === listingId);
+  assert.equal(await listed(), true); // no partner reference at all is not a sample
+  await supply.updateListing(listingId, { partnerRef: 'DEMO' });
+  assert.equal(await listed(), false);
+  await assert.rejects(supply.listing(listingId), /not found/);
+  await assert.rejects(hold(), /not found/);
+  assert.ok((await supply.adminListings()).some((item) => item.id === listingId));
+  process.env.SHOW_SAMPLE_LISTINGS = 'true';
+  assert.equal(await listed(), true);
+  assert.equal((await supply.listing(listingId)).id, listingId);
+  await hold();
 });

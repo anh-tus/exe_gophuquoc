@@ -84,6 +84,7 @@ Object.assign(env, prefixed('NEXT_PUBLIC_'), prefixed('VITE_'), {
   SUPPLY_SERVICE_URL: 'http://127.0.0.1:3102',
   INTERNAL_SERVICE_KEY: serviceKey,
   SUPPLY_SERVICE_KEY: serviceKey,
+  SHOW_SAMPLE_LISTINGS: 'true',
   PUBLIC_WEB_ORIGIN: web,
   OPERATIONS_PORTAL_ORIGIN: portal,
 });

@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { AutoComplete, Form, Input, InputNumber, Select, Space } from 'antd';
-import type { Cancellation, Category, Listing, ListingInfo, NewOffering, OfferingTerms, VisitDetails } from './api';
+import { useRef, useState } from 'react';
+import { AutoComplete, Button, Form, Input, InputNumber, Select, Space } from 'antd';
+import { ApiError, errorText, uploadPhoto, type Cancellation, type Category, type Listing, type ListingInfo, type NewOffering, type OfferingTerms, type VisitDetails } from './api';
 import { parsePosition } from './input';
+import { preparePhoto } from './photo';
+import type { Run } from './session';
 
 export const CANCELLATION: Record<Cancellation, string> = { FLEXIBLE: 'Hủy linh hoạt', NON_REFUNDABLE: 'Không hoàn tiền' };
 
@@ -77,13 +79,54 @@ function PhotoPreview() {
   return <img className="photo" src={url} alt="Xem trước ảnh dịch vụ" onError={() => setFailed(url)} />;
 }
 
-export function InfoFields() {
+function PhotoUpload({ run }: { run: Run }) {
+  const form = Form.useFormInstance();
+  const picker = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const upload = async (file: File) => {
+    setBusy(true);
+    setError('');
+    try {
+      const photo = await preparePhoto(file);
+      const { url } = await run((token) => uploadPhoto(token, photo));
+      form.setFieldValue('imageUrl', url);
+      void form.validateFields(['imageUrl']);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 503) setError('Chưa có nơi lưu ảnh. Hãy dán đường dẫn ảnh vào ô trên, hoặc nhờ người quản lý server cấu hình R2.');
+      else setError(failure instanceof ApiError ? errorText(failure) : (failure as Error).message);
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="photo-note">
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Cleared so that choosing the same file again still counts as a change.
+          event.target.value = '';
+          if (file) void upload(file);
+        }}
+      />
+      <Button loading={busy} onClick={() => picker.current?.click()}>Tải ảnh từ máy</Button>
+      {error && <p className="photo-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/** A listing on sale cannot lose its descriptions. */
+export function InfoFields({ run, onSale = false }: { run: Run; onSale?: boolean }) {
+  const description = onSale ? required : undefined;
   return (
     <>
       <Form.Item name="titleVi" label="Tên (Việt)" rules={required}><Input maxLength={160} /></Form.Item>
       <Form.Item name="titleEn" label="Tên (Anh)" rules={required}><Input maxLength={160} /></Form.Item>
-      <Form.Item name="descriptionVi" label="Mô tả (Việt)"><Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} /></Form.Item>
-      <Form.Item name="descriptionEn" label="Mô tả (Anh)"><Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} /></Form.Item>
+      <Form.Item name="descriptionVi" label="Mô tả (Việt)" rules={description}><Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} /></Form.Item>
+      <Form.Item name="descriptionEn" label="Mô tả (Anh)" rules={description}><Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} /></Form.Item>
       <Form.Item name="area" label="Khu vực" rules={required} extra="Chọn tên có sẵn để khách lọc được theo bản đồ đảo."><AutoComplete options={AREAS} maxLength={80} /></Form.Item>
       <Form.Item
         name="position"
@@ -105,6 +148,7 @@ export function InfoFields() {
       >
         <Input maxLength={1000} placeholder="https://" />
       </Form.Item>
+      <PhotoUpload run={run} />
       <PhotoPreview />
       <VisitFields />
       <Form.Item name="partnerRef" label="Mã đối tác"><Input maxLength={80} /></Form.Item>

@@ -1,5 +1,7 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
 import { requireAdmin, requireKey } from './access';
+import { savePhoto } from './photos';
 import { HoldInput, SupplyService } from './supply.service';
 
 @Controller()
@@ -52,6 +54,13 @@ export class SupplyController {
   async updateListing(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
     await requireAdmin(key, authorization);
     return this.supply.updateListing(id, input);
+  }
+
+  /** The body is the photo itself; it is only read once the account is known to be an admin. */
+  @Post('admin/photos')
+  async addPhoto(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: IncomingMessage) {
+    await requireAdmin(key, authorization);
+    return savePhoto(request);
   }
 
   @Post('admin/listings/:id/offerings')

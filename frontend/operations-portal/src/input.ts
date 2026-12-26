@@ -39,3 +39,21 @@ export function countTimes({ from, to, weekdays, times }: Schedule): number {
   for (let day = Date.parse(from); day <= last; day += DAY) if (weekdays.includes(new Date(day).getUTCDay())) days += 1;
   return days * times.length;
 }
+
+/** Lower case without accents, the way the website searches. */
+export const plainText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd');
+
+type Publishable = { titleVi: string; titleEn: string; descriptionVi: string; descriptionEn: string; offerings: Array<{ active: boolean }> };
+
+/** Supply enforces the same rule; this says it in Vietnamese before asking. */
+export function missingToPublish(listing: Publishable): string[] {
+  const missing = ([['titleVi', 'tên tiếng Việt'], ['titleEn', 'tên tiếng Anh'], ['descriptionVi', 'mô tả tiếng Việt'], ['descriptionEn', 'mô tả tiếng Anh']] as const)
+    .filter(([field]) => !listing[field].trim())
+    .map(([, label]) => label as string);
+  return listing.offerings.some((offering) => offering.active) ? missing : [...missing, 'một gói đang mở bán'];
+}
+
+export function fitWithin(width: number, height: number, max: number) {
+  const scale = Math.min(1, max / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}

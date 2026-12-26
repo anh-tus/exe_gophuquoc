@@ -29,6 +29,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [x] **Validate env lúc khởi động.** 2026-12-26.
 - [x] **Test cho phần rủi ro tiền/tồn kho.** 2026-12-26. Test cần database chỉ chạy khi đặt `SUPPLY_TEST_DATABASE_URL` / `BOOKING_TEST_DATABASE_URL`; CI phải đặt hai biến này.
 - [x] **Xoá `*.spec.ts` chết.** 2026-12-26, các trường hợp còn thiếu đã chuyển vào `test/domain.cjs`.
+- [x] **Tìm không dấu, điều kiện đăng bán, ẩn dữ liệu mẫu ở bản thật, tải ảnh.** 2026-12-26. Tải ảnh cần tài khoản R2 để chạy thật (ADR-004).
 - [ ] **Pagination.** `listings` dùng `take: 100` cứng, `bookings` trả toàn bộ.
 
 ## P2 — Đã xử lý trong đợt rà soát này

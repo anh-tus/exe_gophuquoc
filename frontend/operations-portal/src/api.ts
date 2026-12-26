@@ -91,6 +91,8 @@ export const deliverBooking = (token: string, id: string) => send<Booking>('POST
 const admin = `${SUPPLY_URL}/v1/admin`;
 export const listListings = (token: string) => send<Listing[]>('GET', `${admin}/listings`, token);
 export const createListing = (token: string, body: NewListing) => send<{ id: string }>('POST', `${admin}/listings`, token, body);
+export const uploadPhoto = (token: string, photo: Blob) =>
+  call<{ url: string }>(`${admin}/photos`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': photo.type }, body: photo });
 export const updateListing = (token: string, id: string, body: { status: ListingStatus } | (ListingInfo & { partnerRef: string })) => send<unknown>('PATCH', `${admin}/listings/${id}`, token, body);
 export const createOffering = (token: string, listingId: string, body: NewOffering) => send<unknown>('POST', `${admin}/listings/${listingId}/offerings`, token, body);
 export const updateOffering = (token: string, id: string, body: { unitPriceVnd?: number; active?: boolean } | OfferingTerms) => send<unknown>('PATCH', `${admin}/offerings/${id}`, token, body);

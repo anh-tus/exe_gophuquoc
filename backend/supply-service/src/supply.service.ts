@@ -42,12 +42,11 @@ export class SupplyService {
     if (query.date && !/^\d{4}-\d{2}-\d{2}$/.test(query.date)) throw new BadRequestException('Invalid date');
     const date = query.date ? new Date(`${query.date}T00:00:00+07:00`) : undefined;
     if (date && !Number.isFinite(date.getTime())) throw new BadRequestException('Invalid date');
-    const q = query.query?.trim().slice(0, 120);
+    const words = plainText(query.query?.slice(0, 120) ?? '').split(/\s+/).filter(Boolean);
     const where: Prisma.ListingWhereInput = {
-      status: ListingStatus.PUBLISHED,
+      ...onSale(),
       ...(category ? { category: category as ServiceCategory } : {}),
       ...(query.area ? { area: { contains: query.area.trim().slice(0, 80), mode: 'insensitive' } } : {}),
-      ...(q ? { OR: [{ titleVi: { contains: q, mode: 'insensitive' } }, { titleEn: { contains: q, mode: 'insensitive' } }, { descriptionVi: { contains: q, mode: 'insensitive' } }, { descriptionEn: { contains: q, mode: 'insensitive' } }] } : {}),
       offerings: { some: {
         active: true,
         ...(minPrice !== undefined || maxPrice !== undefined ? { unitPriceVnd: { gte: minPrice, lte: maxPrice } } : {}),
@@ -55,11 +54,16 @@ export class SupplyService {
         ...(date ? { slots: { some: { dateTime: { gte: new Date(date.getTime()), lt: new Date(date.getTime() + 86400000) }, blocked: false } } } : {}),
       } },
     };
-    return this.db.listing.findMany({ where, take: 100, orderBy: { publishedAt: 'desc' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, titleVi: true, titleEn: true, unitPriceVnd: true, minGuests: true, maxGuests: true, durationMinutes: true, cancellation: true, includesVi: true, includesEn: true } } } });
+    const found = await this.db.listing.findMany({ where, ...(words.length ? {} : { take: 100 }), orderBy: { publishedAt: 'desc' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, titleVi: true, titleEn: true, unitPriceVnd: true, minGuests: true, maxGuests: true, durationMinutes: true, cancellation: true, includesVi: true, includesEn: true } } } });
+    // Matched here because Postgres cannot ignore accents without an extension. Fine for hundreds of listings; index a plain-text column beyond that.
+    return found.filter((item) => {
+      const text = plainText([item.titleVi, item.titleEn, item.descriptionVi, item.descriptionEn, item.area].join(' '));
+      return words.every((word) => text.includes(word));
+    }).slice(0, 100);
   }
 
   async listing(id: string) {
-    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 500, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
+    const item = await this.db.listing.findFirst({ where: { id, ...onSale() }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 500, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
     if (!item) throw new NotFoundException('Listing not found');
     const slotIds = item.offerings.flatMap(offering => offering.slots.map(slot => slot.id));
     const used = await this.db.inventoryHold.groupBy({ by: ['slotId'], where: { slotId: { in: slotIds }, ...consumesInventory() }, _sum: { quantity: true } });
@@ -81,7 +85,7 @@ export class SupplyService {
       try {
         const hold = await this.db.$transaction(async tx => {
           const slot = await tx.inventorySlot.findUnique({ where: { offeringId_dateTime: { offeringId: input.offeringId, dateTime: date } }, include: { offering: { include: { listing: true } } } });
-          if (!slot || slot.blocked || !slot.offering.active || slot.offering.listing.status !== 'PUBLISHED') throw new NotFoundException('Available slot not found');
+          if (!slot || slot.blocked || !slot.offering.active || slot.offering.listing.status !== 'PUBLISHED' || (slot.offering.listing.partnerRef === SAMPLE && !samplesShown())) throw new NotFoundException('Available slot not found');
           if (input.quantity < slot.offering.minGuests || input.quantity > slot.offering.maxGuests) throw new BadRequestException('Quantity outside offering limits');
           const used = await tx.inventoryHold.aggregate({ where: { slotId: slot.id, ...consumesInventory() }, _sum: { quantity: true } });
           if ((used._sum.quantity ?? 0) + input.quantity > slot.capacity) throw new ConflictException('Not enough availability');
@@ -157,6 +161,13 @@ export class SupplyService {
     if (data?.latitude !== undefined || data?.longitude !== undefined) Object.assign(allowed, position(data));
     if (data?.status === 'PUBLISHED') { allowed.status = 'PUBLISHED'; allowed.publishedAt = new Date(); }
     if (data?.status === 'DRAFT' || data?.status === 'ARCHIVED') allowed.status = data.status;
+    const next = { ...found, ...allowed };
+    if (next.status === 'PUBLISHED') {
+      const missing: string[] = (['titleVi', 'titleEn', 'descriptionVi', 'descriptionEn'] as const).filter((field) => !next[field].trim());
+      // Pausing the last offering later is allowed: the listing then leaves the catalogue by itself.
+      if (data.status === 'PUBLISHED' && !await this.db.offering.count({ where: { listingId: id, active: true } })) missing.push('offering');
+      if (missing.length) throw new BadRequestException(`A published listing needs: ${missing.join(', ')}`);
+    }
     return this.db.listing.update({ where: { id }, data: allowed });
   }
 
@@ -215,6 +226,19 @@ export class SupplyService {
     return { created: count, existing: times.length - count };
   }
 }
+
+/** Marks the seeded listings, which are made up. */
+const SAMPLE = 'DEMO';
+const samplesShown = () => process.env.SHOW_SAMPLE_LISTINGS === 'true';
+
+/** What customers may see. The null branch is needed: in SQL, null is not "different from DEMO". */
+const onSale = (): Prisma.ListingWhereInput => ({
+  status: ListingStatus.PUBLISHED,
+  ...(samplesShown() ? {} : { OR: [{ partnerRef: null }, { partnerRef: { not: SAMPLE } }] }),
+});
+
+/** Lower case without accents: "Bãi Sao" and "bai sao" are the same. */
+export const plainText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd');
 
 function parseOptionalInt(value?: string): number | undefined {
   if (value === undefined || value === '') return undefined;

@@ -65,6 +65,14 @@ services:
       IDENTITY_SERVICE_URL: http://identity-service:3101
       SUPPLY_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
       SUPPLY_ADMIN_KEY: ${SUPPLY_ADMIN_KEY:-}
+      # On because this file is for local use. Leave it off wherever real customers can book.
+      SHOW_SAMPLE_LISTINGS: ${SHOW_SAMPLE_LISTINGS:-true}
+      # Photo upload: set all five or none.
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_PHOTO_BUCKET: ${R2_PHOTO_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      PHOTO_PUBLIC_URL: ${PHOTO_PUBLIC_URL:-}
       PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
       OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
