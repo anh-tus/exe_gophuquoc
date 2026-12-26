@@ -110,6 +110,7 @@ export default function BookingsPage({ run }: { run: Run }) {
             <div>
               <p><strong>{booking.contactName ?? 'Chưa có tên khách'}</strong></p>
               {booking.contactPhone && <p><a href={`tel:${booking.contactPhone}`}>{booking.contactPhone}</a></p>}
+              {booking.contactEmail && <p><a href={`mailto:${booking.contactEmail}`}>{booking.contactEmail}</a></p>}
               {booking.note && <p className="muted">{booking.note}</p>}
             </div>
             <div className="order-actions">

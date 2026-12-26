@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { BookingStatus, Prisma } from '../generated/client';
 import { createHash } from 'node:crypto';
 import { refundPercent, type CancellationCategory } from './cancellation';
@@ -9,6 +9,9 @@ import { signedSandboxForm, validSecret } from './sepay';
 type Customer = { customerId: string; displayName?: string; preferredLocale?: string; role?: string };
 type Hold = { id: string; expiresAt: string; unitPriceVnd: number; totalPriceVnd: number; status: string; category: string; cancellationPolicy: string; listingId?: string; titleVi?: string; titleEn?: string; offeringTitleVi?: string; offeringTitleEn?: string };
 const HOUR = 3_600_000;
+/** Requests hold places and send email, so one account gets a bounded number. */
+const MAX_OPEN_REQUESTS = 5;
+const MAX_DAILY_REQUESTS = 20;
 const OPEN_REQUEST: BookingStatus[] = ['PENDING_PARTNER', 'ESCALATED'];
 const CANCELLABLE: BookingStatus[] = ['AWAITING_DEPOSIT', 'PENDING_PARTNER', 'ESCALATED', 'CONFIRMED'];
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -105,6 +108,7 @@ export class BookingService {
     if (typeof body?.message !== 'string' || body.message.trim().length < 10 || body.message.length > 2000) throw new BadRequestException('Describe your request (10–2000 characters)');
     const now = Date.now();
     return this.db.$transaction(async tx => {
+      await this.limitRequests(tx, customerId);
       const booking = await tx.booking.create({ data: {
         customerId, idempotencyKey, requestHash, kind: 'REQUEST', status: 'PENDING_PARTNER', offeringId: typeof body.offeringId === 'string' ? body.offeringId : null,
         partnerDeadline: new Date(now + 60 * 60_000), adminDeadline: new Date(now + 120 * 60_000),
@@ -126,11 +130,12 @@ export class BookingService {
       const extended = await this.supply(`/v1/holds/${hold.id}/extend`, {}) as Hold;
       const holdExpiresAt = new Date(extended.expiresAt);
       return await this.db.$transaction(async tx => {
+        await this.limitRequests(tx, customerId);
         const booking = await tx.booking.create({ data: {
           customerId, idempotencyKey, requestHash, kind: 'REQUEST', status: 'PENDING_PARTNER', offeringId: input.offeringId,
           holdId: hold.id, holdExpiresAt, startsAt: input.startsAt, quantity: input.quantity, totalPriceVnd: hold.totalPriceVnd,
           category: hold.category, cancellationPolicy: hold.cancellationPolicy, listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn, offeringTitleVi: hold.offeringTitleVi, offeringTitleEn: hold.offeringTitleEn,
-          contactName: input.contactName, contactPhone: input.contactPhone, note: input.note,
+          contactName: input.contactName, contactPhone: input.contactPhone, contactEmail: input.contactEmail, contactLocale: input.contactLocale, note: input.note,
           partnerDeadline: new Date(Date.now() + HOUR), adminDeadline: holdExpiresAt,
         } });
         await this.record(tx, booking.id, customerId, 'CREATE_REQUEST', null, 'PENDING_PARTNER', 'booking.requested');
@@ -142,6 +147,14 @@ export class BookingService {
       await this.supply(`/v1/holds/${hold.id}/release`, {}).catch(() => undefined);
       throw error;
     }
+  }
+
+  private async limitRequests(tx: Prisma.TransactionClient, customerId: string): Promise<void> {
+    // One at a time per customer, or parallel requests would all see the same count.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${customerId}))`;
+    const open = await tx.booking.count({ where: { customerId, status: { in: OPEN_REQUEST } } });
+    const today = await tx.booking.count({ where: { customerId, kind: 'REQUEST', createdAt: { gt: new Date(Date.now() - 24 * HOUR) } } });
+    if (open >= MAX_OPEN_REQUESTS || today >= MAX_DAILY_REQUESTS) throw new HttpException('Too many booking requests', 429);
   }
 
   private async record(tx: Prisma.TransactionClient, bookingId: string, actorId: string, action: string, fromStatus: string | null, toStatus: string, event: string, extra: Record<string, number> = {}) {

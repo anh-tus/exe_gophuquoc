@@ -13,13 +13,15 @@ export function roleForEmail(verifiedEmail: string | undefined, allowlist = proc
   return admins.includes(verifiedEmail.toLowerCase()) ? 'ADMIN' : 'CUSTOMER';
 }
 
+export const usableSecret = (secret: string | undefined): secret is string => Boolean(secret) && Buffer.byteLength(secret!, 'utf8') >= 32;
+
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService, private readonly firebase: FirebaseTokenVerifier) {}
 
   private secret(): string {
     const secret = process.env.IDENTITY_JWT_SECRET;
-    if (!secret || Buffer.byteLength(secret, 'utf8') < 32) throw new ServiceUnavailableException('Authentication is not configured');
+    if (!usableSecret(secret)) throw new ServiceUnavailableException('Authentication is not configured');
     return secret;
   }
 

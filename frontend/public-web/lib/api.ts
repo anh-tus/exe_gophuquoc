@@ -69,7 +69,7 @@ export const fetchListing = (id: string, signal?: AbortSignal): Promise<ListingD
 export const createSession = (idToken: string): Promise<Session> =>
   call(`${IDENTITY_URL}/v1/auth/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
 
-export type BookingRequest = { offeringId: string; startsAt: string; quantity: number; contactName: string; contactPhone: string; note: string };
+export type BookingRequest = { offeringId: string; startsAt: string; quantity: number; contactName: string; contactPhone: string; contactEmail: string; contactLocale: 'vi' | 'en'; note: string };
 
 export const requestBooking = (token: string, idempotencyKey: string, body: BookingRequest): Promise<Booking> =>
   call(`${BOOKING_URL}/v1/bookings/requests`, authorized(token, { method: 'POST', headers: { 'idempotency-key': idempotencyKey }, body: JSON.stringify(body) }));

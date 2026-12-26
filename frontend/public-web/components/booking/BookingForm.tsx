@@ -29,6 +29,7 @@ export default function BookingForm({ listing, offeringId, onOffering, lang, onC
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +37,14 @@ export default function BookingForm({ listing, offeringId, onOffering, lang, onC
   const done = useRef<HTMLHeadingElement>(null);
   // Same details → same key, so a retry after a lost response cannot book twice.
   const attempt = useRef({ body: '', key: '' });
+
+  // Another account must not inherit the last one's details, or its answer would go to them.
+  useEffect(() => {
+    setEmail(auth.email);
+    setName('');
+    setPhone('');
+    setNote('');
+  }, [auth.email]);
 
   useEffect(() => {
     const known = auth.profile?.displayName;
@@ -61,7 +70,7 @@ export default function BookingForm({ listing, offeringId, onOffering, lang, onC
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!slot || sending) return;
-    const body = { offeringId: offering.id, startsAt: slot.dateTime, quantity: amount, contactName: name.trim(), contactPhone: phone.trim(), note: note.trim() };
+    const body = { offeringId: offering.id, startsAt: slot.dateTime, quantity: amount, contactName: name.trim(), contactPhone: phone.trim(), contactEmail: email.trim(), contactLocale: lang, note: note.trim() };
     const serialized = JSON.stringify(body);
     if (attempt.current.body !== serialized) attempt.current = { body: serialized, key: crypto.randomUUID() };
     setSending(true);
@@ -162,6 +171,10 @@ export default function BookingForm({ listing, offeringId, onOffering, lang, onC
               <div>
                 <label className={label} htmlFor="booking-phone">{t.dialog.phone}</label>
                 <input id="booking-phone" className="field" type="tel" required maxLength={24} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              </div>
+              <div>
+                <label className={label} htmlFor="booking-email">{t.dialog.email}</label>
+                <input id="booking-email" className="field" type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
                 <p className="mt-1 text-sm text-muted">{t.dialog.privacy}</p>
               </div>
               <div>

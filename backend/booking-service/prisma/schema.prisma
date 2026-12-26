@@ -53,6 +53,8 @@ model Booking {
   // Personal data: never copy into audit, outbox or logs.
   contactName     String?
   contactPhone    String?
+  contactEmail    String?
+  contactLocale   String?
   note            String?
   cancelReason    String?
   cancelledBy     String?

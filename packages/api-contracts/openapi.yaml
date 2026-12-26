@@ -1,12 +1,22 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.6.0
-  description: Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
+  version: 0.7.0
+  description: |
+    Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
+    Since 0.7.0 every error from every service has the ErrorResponse shape. `message` was already there; `statusCode` and `error` are gone.
 servers:
   - url: https://api.example.invalid/v1
     description: Placeholder; replace per environment.
 paths:
+  /health:
+    get:
+      summary: Readiness of one service, including its database
+      responses:
+        '200': { description: Ready }
+        '503':
+          description: Database unavailable
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
   /auth/session:
     post:
       summary: Exchange a Firebase ID token for a customer session
@@ -145,6 +155,8 @@ paths:
                     quantity: { type: integer, minimum: 1, maximum: 100 }
                     contactName: { type: string, maxLength: 80 }
                     contactPhone: { type: string }
+                    contactEmail: { type: string, format: email, maxLength: 254, description: Since 0.7.0. Where the answer is sent; without it the customer gets no email }
+                    contactLocale: { type: string, enum: [vi, en], default: vi, description: Since 0.7.0. Language of that email }
                     note: { type: string, maxLength: 500 }
                 - type: object
                   required: [message]
@@ -154,6 +166,7 @@ paths:
         '201': { description: Request pending partner response }
         '400': { description: Invalid details or quantity outside the offering limits }
         '409': { description: No places left, or the idempotency key was used for another request }
+        '429': { description: 'Since 0.7.0. Over 5 open requests, or over 20 in 24 hours, for one customer' }
   /bookings/{id}:
     get:
       security: [{ bearerAuth: [] }]
@@ -402,11 +415,13 @@ components:
         includesEn: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
     ErrorResponse:
       type: object
-      required: [code, message]
+      required: [code, message, correlationId]
       properties:
         code:
           type: string
+          description: Name of the HTTP status, such as NOT_FOUND
         message:
           type: string
         correlationId:
           type: string
+          description: Quote it to find an unexpected error in the service log

@@ -6,7 +6,7 @@ import type { View } from '../../lib/location';
 import Icon, { type IconName } from '../ui/Icon';
 import { useToast } from '../ui/Toast';
 
-type Props = { lang: Lang; view: View; onNavigate: (view: View) => void; onLang: (lang: Lang) => void };
+type Props = { lang: Lang; view: View; assistant: boolean; onNavigate: (view: View) => void; onLang: (lang: Lang) => void };
 
 const TABS: Array<{ view: View; icon: IconName }> = [
   { view: 'home', icon: 'map' },
@@ -15,7 +15,9 @@ const TABS: Array<{ view: View; icon: IconName }> = [
   { view: 'requests', icon: 'ticket' },
 ];
 
-export function SiteHeader({ lang, view, onNavigate, onLang }: Props) {
+const tabsFor = (assistant: boolean) => TABS.filter((tab) => assistant || tab.view !== 'itinerary');
+
+export function SiteHeader({ lang, view, assistant, onNavigate, onLang }: Props) {
   const t = siteCopy[lang].nav;
   const account = bookingCopy[lang].account;
   const toast = useToast();
@@ -37,7 +39,7 @@ export function SiteHeader({ lang, view, onNavigate, onLang }: Props) {
           <Image src="/brand/gopu-wordmark.svg" alt="" width={317} height={98} priority unoptimized className="h-8 w-auto sm:h-9" />
         </button>
         <nav aria-label={t.main} className="ml-6 hidden gap-1 md:flex">
-          {TABS.map((tab) => (
+          {tabsFor(assistant).map((tab) => (
             <button
               key={tab.view}
               type="button"
@@ -67,12 +69,12 @@ export function SiteHeader({ lang, view, onNavigate, onLang }: Props) {
   );
 }
 
-/** Phones are held one-handed on the road, so the four places sit within thumb reach. */
-export function BottomNav({ lang, view, onNavigate }: Pick<Props, 'lang' | 'view' | 'onNavigate'>) {
+/** Phones are held one-handed on the road, so the main places sit within thumb reach. */
+export function BottomNav({ lang, view, assistant, onNavigate }: Pick<Props, 'lang' | 'view' | 'assistant' | 'onNavigate'>) {
   const t = siteCopy[lang].nav;
   return (
-    <nav aria-label={t.main} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      {TABS.map((tab) => {
+    <nav aria-label={t.main} className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      {tabsFor(assistant).map((tab) => {
         const active = view === tab.view;
         return (
           <button key={tab.view} type="button" aria-current={active ? 'page' : undefined} onClick={() => onNavigate(tab.view)} className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? 'text-deep' : 'text-muted'}`}>

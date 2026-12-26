@@ -10,17 +10,17 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 
 | Phần | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập Google, đặt chỗ, đơn của tôi, wizard lịch trình, chat GOPU AI (Gemini), thời tiết Open-Meteo, tỷ giá USD/VND |
+| `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập Google, đặt chỗ, đơn của tôi, thời tiết Open-Meteo, tỷ giá USD/VND. Chat GOPU AI (Gemini), lịch trình và nhà hàng mẫu **mặc định tắt**, bật bằng `ASSISTANT_ENABLED=true` |
 | Dữ liệu dịch vụ trên web | **API thật, nội dung mẫu** | Danh mục đọc từ Supply. 15 dịch vụ seed có nhãn “Dữ liệu mẫu”. Trang chủ cũng đọc từ Supply; trợ lý AI, lịch trình và nhà hàng vẫn dùng `app/catalog.ts` |
 | Đặt chỗ trên web | **Đã có** | Yêu cầu giữ chỗ 2 giờ, admin xác nhận, khách trả trực tiếp đối tác. Xem `Docs/ADR-003-partner-direct-booking.md` |
 | `backend/identity-service` | **Đã có** | Firebase ID token → JWT nội bộ, `GET/PATCH /v1/auth/me`, quyền `ADMIN` theo danh sách email |
 | `backend/supply-service` | **Đã có** | Listing/offering/slot, số chỗ còn lại, hold có idempotency + transaction Serializable, API quản trị |
-| `backend/booking-service` | **Đã có luồng yêu cầu** | Yêu cầu, xác nhận, từ chối, hủy, tự hết hạn, review; SEPay chỉ **sandbox**; outbox chưa có bộ gửi |
+| `backend/booking-service` | **Đã có luồng yêu cầu** | Yêu cầu, xác nhận, từ chối, hủy, tự hết hạn, review; email qua Resend khi đã cấu hình; SEPay chỉ **sandbox** |
 | `frontend/zalo-mini` | **Shell** | Chỉ `main.tsx` + CSS, chưa có màn hình |
 | `frontend/operations-portal` | **Đã có** | Đăng nhập admin, xử lý đơn, quản lý dịch vụ, ảnh (bằng đường dẫn), vị trí, giá và lịch nhiều ngày. Chưa có tài khoản riêng cho đối tác |
 | Thanh toán production | **Chưa bật** | Legal gate chưa xong; SEPay chỉ chạy sandbox, `PAYMENT_PRIVATE_STORAGE_URL` trống thì endpoint fail closed |
 | CI, lint, format | **Có file, chưa chạy trên GitHub** | `.github/workflows/ci.yml` chạy cho mọi PR; ESLint và Prettier cấu hình ở gốc repo. Chưa format toàn bộ code |
-| Gửi outbox, thông báo, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
+| Thông báo Zalo, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
 
 Các khoảng trống P0/P1 đã rà soát được ghi ở [`Docs/BACKLOG.md`](./Docs/BACKLOG.md) kèm thứ tự ưu tiên.
 
@@ -47,7 +47,7 @@ pnpm dev:local
 
 ## Chạy toàn bộ stack bằng Docker
 
-Tạo `.env` từ `.env.example` rồi đặt mật khẩu riêng cho `POSTGRES_PASSWORD` (ký tự an toàn cho URL). Giữ `.env` ngoài Git.
+Tạo `.env` từ `.env.example` rồi đặt mật khẩu riêng cho `POSTGRES_PASSWORD` (ký tự an toàn cho URL). Đặt thêm `FIREBASE_PROJECT_ID`, `IDENTITY_JWT_SECRET` (≥ 32 byte) và `SUPPLY_SERVICE_KEY` (một chuỗi ngẫu nhiên): thiếu một biến thì service cần nó sẽ dừng ngay, xem tên biến bằng `docker compose logs`. Giữ `.env` ngoài Git.
 
 ```powershell
 docker compose up --build -d
@@ -81,7 +81,7 @@ pnpm dev:web
 
 Backend chạy trực tiếp **không tự nạp** `.env` ở gốc repo. Khi cần chạy service ngoài Docker, export biến môi trường trong shell hoặc dùng `dotenv-cli`; đừng sửa code để đọc file `.env` riêng.
 
-Health endpoint chỉ xác nhận process sống, **không** kiểm tra database hay dependency ngoài.
+Health endpoint kiểm tra cả database và trả `503` khi mất kết nối. Service thiếu biến bắt buộc sẽ dừng ngay khi khởi động và in tên biến còn thiếu.
 
 ## Biến môi trường
 
@@ -93,7 +93,8 @@ Toàn bộ danh sách ở [`.env.example`](./.env.example). Nhóm chính:
 | Auth | `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `IDENTITY_JWT_SECRET` (≥ 32 byte), `IDENTITY_ADMIN_EMAILS` (email quản trị, cách nhau bằng dấu phẩy) |
 | Gọi nội bộ giữa service | `IDENTITY_SERVICE_URL`, `SUPPLY_SERVICE_URL`, `INTERNAL_SERVICE_KEY`, `SUPPLY_SERVICE_KEY`, `SUPPLY_ADMIN_KEY` |
 | SEPay sandbox | `SEPAY_MODE`, `SEPAY_SANDBOX_MERCHANT_ID`, `SEPAY_SANDBOX_SECRET_KEY`, `SEPAY_SANDBOX_IPN_SECRET`, `PUBLIC_WEB_ORIGIN` |
-| AI (chỉ server) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` — đặt trong `frontend/public-web/.env.local` |
+| Email (Booking) | `RESEND_API_KEY`, `EMAIL_FROM` (ví dụ `GOPU <don@ten-mien>`), `BOOKING_NOTIFY_EMAILS` (admin nhận báo đơn, cách nhau bằng dấu phẩy). Đặt đủ ba biến hoặc bỏ cả ba |
+| AI (chỉ server) | `ASSISTANT_ENABLED` (`true` mới bật), `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` — đặt trong `frontend/public-web/.env.local` |
 | Public web | `NEXT_PUBLIC_IDENTITY_API_URL`, `NEXT_PUBLIC_SUPPLY_API_URL`, `NEXT_PUBLIC_BOOKING_API_URL`, `NEXT_PUBLIC_FIREBASE_*` |
 | Operations portal | `VITE_IDENTITY_API_URL`, `VITE_SUPPLY_API_URL`, `VITE_BOOKING_API_URL`, `VITE_FIREBASE_*` |
 | CORS | `PUBLIC_WEB_ORIGIN` (mặc định `http://localhost:3000`), `OPERATIONS_PORTAL_ORIGIN` (mặc định `http://localhost:5174`) |

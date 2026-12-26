@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { services, serviceIds } from '../../../catalog';
+import { assistantEnabled } from '../../../../lib/location';
 import { isRetryableGeminiStatus, parseAssistantReply, sanitizeMessages } from '../logic';
 
 export const dynamic = 'force-dynamic';
@@ -80,6 +81,7 @@ function tooManyRequests(): boolean {
 }
 
 export async function POST(request: Request) {
+  if (!assistantEnabled(process.env.ASSISTANT_ENABLED)) return NextResponse.json({ error: 'The assistant is turned off.', code: 'ASSISTANT_DISABLED' }, { status: 404 });
   if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: 'Gemini is not configured.', code: 'GEMINI_NOT_CONFIGURED' }, { status: 503 });
   if (tooManyRequests()) return NextResponse.json({ error: 'Too many local demo requests. Try again shortly.', code: 'LOCAL_RATE_LIMIT' }, { status: 429 });
   if (Number(request.headers.get('content-length') || 0) > 20_000) return NextResponse.json({ error: 'The chat request is too large.' }, { status: 413 });

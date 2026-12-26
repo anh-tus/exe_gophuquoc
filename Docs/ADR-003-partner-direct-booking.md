@@ -33,7 +33,15 @@ Pilot chỉ có một quyền Admin; admin xác nhận thay đối tác. Tài kh
 - **Trả chỗ:** khi hủy hoặc hết hạn, booking được đánh dấu `holdReleasePending` trong cùng transaction. Hệ thống gọi Supply ngay; nếu lỗi, tác vụ định kỳ thử lại đến khi thành công. Release ở Supply là idempotent và nhận cả hold đã `CONFIRMED`.
 - **Tác vụ định kỳ** chạy trong Booking Service mỗi phút. Mọi bước đều có điều kiện nên chạy nhiều instance vẫn an toàn.
 
-Outbox vẫn chỉ được ghi, chưa có bộ gửi. Chưa có thông báo email/Zalo.
+### Thông báo email
+
+`notifications.ts` đọc outbox mỗi phút và gửi qua Resend. ID của event là khóa chống trùng, nên gửi lại không tạo email thứ hai. Lỗi thì thử lại sau 1, 3, 7, 15… phút, tối đa 24 giờ. Tin không còn đúng với trạng thái đơn thì bỏ qua.
+
+- **Admin** nhận khi có đơn mới, đơn quá 60 phút, và khi khách tự hủy.
+- **Khách** nhận khi đơn được xác nhận, bị GOPU hủy, hoặc hết hạn. Khách tự hủy thì không nhận.
+- **Chống lạm dụng:** địa chỉ do khách tự gõ, chưa xác minh. Mỗi tài khoản có tối đa 5 yêu cầu đang chờ và 20 yêu cầu trong 24 giờ; vượt thì trả `429`. Giới hạn này cũng bảo vệ hộp thư admin và hạn mức gửi. Nó không chặn được người dùng nhiều tài khoản Google.
+
+Chưa cấu hình email thì hệ thống vẫn chạy và không gửi gì. Chưa có thông báo Zalo.
 
 ### Phân quyền
 
@@ -41,7 +49,7 @@ Identity giữ `role` (`CUSTOMER`, `ADMIN`). Khi đăng nhập, email **đã xá
 
 ### Dữ liệu cá nhân
 
-Tên và số điện thoại liên hệ chỉ nằm trong bảng `Booking`, không ghi vào log, audit, outbox hay gửi cho AI.
+Tên, số điện thoại và email liên hệ chỉ nằm trong bảng `Booking`, không ghi vào log, audit, outbox hay gửi cho AI. Resend nhận địa chỉ email của khách và nội dung đơn (dịch vụ, giờ, số lượng, lý do hủy). Email cho admin không có thông tin liên hệ của khách.
 
 ### Tương thích client
 
@@ -52,6 +60,8 @@ Hợp đồng `0.4.0` (2026-12-26) thêm `meetingPointVi`, `meetingPointEn`, `mi
 Hợp đồng `0.5.0` (2026-12-26) thêm `offeringTitleVi`, `offeringTitleEn` vào đơn: tên gói tại lúc đặt. Đơn cũ và yêu cầu hỗ trợ trả `null`, client bỏ qua dòng này.
 
 Hợp đồng `0.6.0` (2026-12-26) thêm `POST /admin/offerings/{id}/schedule` để mở nhiều giờ cùng lúc. Khi tạo hoặc sửa dịch vụ, API nay từ chối ảnh không phải `https` và tọa độ chỉ có một số; khi sửa, từ chối thêm tên hoặc khu vực để trống. Chỉ client quản trị bị ảnh hưởng. Trang chi tiết trả tối đa 500 giờ sắp tới mỗi gói thay vì 120.
+
+Hợp đồng `0.7.0`: thêm `contactEmail` và `contactLocale` (không bắt buộc) khi gửi yêu cầu. Mọi lỗi có dạng `{ code, message, correlationId }`; hai trường `statusCode` và `error` của NestJS không còn. Web và trang quản trị chỉ đọc mã HTTP và `message` nên không bị ảnh hưởng. `/v1/health` trả `503` khi mất database.
 
 ## Giới hạn đã chấp nhận
 

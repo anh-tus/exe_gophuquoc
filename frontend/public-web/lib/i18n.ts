@@ -144,7 +144,7 @@ const bookingVi = {
   },
   dialog: {
     offering: 'Gói dịch vụ', less: 'Giảm', more: 'Tăng', date: 'Ngày', time: 'Giờ', remaining: (count: number) => `còn ${count}`, noSlots: 'Dịch vụ này hiện chưa có lịch trống.',
-    limit: (min: number, max: number) => `từ ${min} đến ${max}`, name: 'Họ tên người liên hệ', phone: 'Số điện thoại / Zalo', note: 'Ghi chú (không bắt buộc)',
+    limit: (min: number, max: number) => `từ ${min} đến ${max}`, name: 'Họ tên người liên hệ', phone: 'Số điện thoại / Zalo', email: 'Email', note: 'Ghi chú (không bắt buộc)',
     total: 'Tổng dự kiến', pay: 'Trả trực tiếp cho nhà cung cấp, GOPU chưa thu tiền.', privacy: 'Thông tin liên hệ chỉ dùng để xác nhận đơn này.',
     submit: 'Gửi yêu cầu đặt', submitting: 'Đang gửi…', signIn: 'Đăng nhập để đặt', notFound: 'Dịch vụ này không còn được bán.',
     doneTitle: 'Đã gửi yêu cầu', doneBody: 'GOPU đang giữ chỗ cho bạn trong tối đa 2 giờ để chờ xác nhận. Đơn chỉ chắc chắn khi chuyển sang “Đã xác nhận”.', viewBookings: 'Xem đơn của tôi',
@@ -163,8 +163,9 @@ const bookingVi = {
   },
   errors: {
     conflict: 'Chỗ này vừa hết hoặc đơn đã thay đổi. Hãy kiểm tra lại rồi thử lần nữa.',
-    invalid: 'Thông tin chưa hợp lệ. Hãy kiểm tra số điện thoại, giờ và số lượng.',
+    invalid: 'Thông tin chưa hợp lệ. Hãy kiểm tra số điện thoại, email, giờ và số lượng.',
     unauthorized: 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.',
+    tooMany: 'Bạn đang có quá nhiều yêu cầu. Hãy chờ các đơn trước được trả lời rồi thử lại.',
     other: 'Có lỗi xảy ra. Hãy thử lại.',
   },
 };
@@ -212,7 +213,7 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
     },
     dialog: {
       offering: 'Package', less: 'Decrease', more: 'Increase', date: 'Date', time: 'Time', remaining: (count: number) => `${count} left`, noSlots: 'This service has no open times right now.',
-      limit: (min: number, max: number) => `${min} to ${max}`, name: 'Contact name', phone: 'Phone / Zalo', note: 'Note (optional)',
+      limit: (min: number, max: number) => `${min} to ${max}`, name: 'Contact name', phone: 'Phone / Zalo', email: 'Email', note: 'Note (optional)',
       total: 'Estimated total', pay: 'Pay the provider directly. GOPU does not charge you.', privacy: 'Contact details are only used to confirm this booking.',
       submit: 'Send booking request', submitting: 'Sending…', signIn: 'Sign in to book', notFound: 'This service is no longer available.',
       doneTitle: 'Request sent', doneBody: 'GOPU is holding your places for up to 2 hours while it is confirmed. The booking is only final once it shows “Confirmed”.', viewBookings: 'View my bookings',
@@ -231,8 +232,9 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
     },
     errors: {
       conflict: 'These places were just taken or the booking changed. Check the details and try again.',
-      invalid: 'Some details are not valid. Check the phone number, time and quantity.',
+      invalid: 'Some details are not valid. Check the phone number, email, time and quantity.',
       unauthorized: 'Your session ended. Please sign in again.',
+      tooMany: 'You have too many requests. Please wait for earlier ones to be answered, then try again.',
       other: 'Something went wrong. Please try again.',
     },
   },
@@ -244,6 +246,7 @@ export function serviceErrorText(status: number | undefined, copy: BookingCopy):
   if (status === 409) return copy.errors.conflict;
   if (status === 400) return copy.errors.invalid;
   if (status === 401) return copy.errors.unauthorized;
+  if (status === 429) return copy.errors.tooMany;
   return copy.errors.other;
 }
 

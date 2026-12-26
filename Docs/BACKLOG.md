@@ -11,9 +11,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [ ] **Trợ lý AI và lịch trình đọc từ Supply.** (Trang chủ đã xong, 2026-12-26.)
       Hai phần này vẫn dùng `app/catalog.ts`; đổi giá hoặc ngừng bán trong trang quản trị chưa ảnh hưởng tới chúng.
 - [x] **Tự hết hạn đơn và trả chỗ.** 2026-12-26, `maintenance.service.ts` chạy mỗi phút.
-- [ ] **Outbox publisher và thông báo.**
-      `outboxEvent` được ghi nhưng chưa có bộ gửi, nên khách và admin phải tự mở trang để thấy thay đổi.
-      Xong khi: event được đẩy đi ít nhất một lần (at-least-once) và có email/Zalo cho đơn mới, xác nhận, hủy.
+- [x] **Outbox publisher và thông báo.** 2026-12-26, `notifications.ts` gửi email qua Resend. Cần tài khoản Resend để chạy thật; chưa có Zalo.
 - [x] **Xác nhận/từ chối + escalation 60 phút.** 2026-12-26, admin làm thay đối tác. Tài khoản đối tác chưa có.
 - [x] **Bổ sung endpoint còn thiếu vào OpenAPI.** 2026-12-26. Bước diff trong CI thuộc mục CI bên dưới.
 
@@ -24,11 +22,11 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [ ] **Format toàn bộ bằng Prettier.** Đã có cấu hình. Chạy `pnpm format` trong một PR riêng sau khi gộp nhánh, rồi thêm `pnpm format:check` vào CI.
 - [ ] **Rate limit AI theo tài khoản/IP.** `app/api/assistant/chat/route.ts` dùng mảng trong bộ nhớ (12 req/phút cho tất cả). Cần 5 req/phút mỗi tài khoản, lưu ngoài process.
 - [ ] **Cost guard cho AI.** Đếm token, trần ngân sách tháng, cảnh báo 70%/90%, circuit breaker về template planner.
-- [ ] **ValidationPipe + exception filter toàn cục.** Hiện mỗi controller tự validate `unknown`; error shape không khớp `ErrorResponse { code, message, correlationId }` trong OpenAPI.
-- [ ] **Correlation ID + structured log.** `packages/observability` mới là stub; log đang dùng `console.*` rải rác.
-- [ ] **Health check có kiểm tra dependency.** `/v1/health` hiện trả `{ status: 'ok' }` vô điều kiện, kể cả khi DB chết.
+- [ ] **ValidationPipe.** Hiện mỗi controller tự validate `unknown`. Dạng lỗi đã khớp `ErrorResponse` (2026-12-26, `platform.ts`).
+- [ ] **Structured log.** `packages/observability` mới là stub. Mỗi lỗi đã có `correlationId` (2026-12-26), nhưng chưa truyền giữa các service.
+- [x] **Health check có kiểm tra database.** 2026-12-26.
 - [x] **BookingService dùng PrismaService.** 2026-12-26.
-- [ ] **Validate env lúc khởi động.** Thiếu biến thì fail-fast thay vì trả 503 rải rác lúc runtime.
+- [x] **Validate env lúc khởi động.** 2026-12-26.
 - [x] **Test cho phần rủi ro tiền/tồn kho.** 2026-12-26. Test cần database chỉ chạy khi đặt `SUPPLY_TEST_DATABASE_URL` / `BOOKING_TEST_DATABASE_URL`; CI phải đặt hai biến này.
 - [x] **Xoá `*.spec.ts` chết.** 2026-12-26, các trường hợp còn thiếu đã chuyển vào `test/domain.cjs`.
 - [ ] **Pagination.** `listings` dùng `take: 100` cứng, `bookings` trả toàn bộ.

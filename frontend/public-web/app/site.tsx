@@ -17,7 +17,8 @@ import type { Lang, Service } from './catalog';
 
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export default function Site({ initial }: { initial: Place }) {
+/** Without the assistant, everything built on the sample catalog is hidden: the planner and the restaurants. */
+export default function Site({ initial, assistant }: { initial: Place; assistant: boolean }) {
   const toast = useToast();
   const [lang, setLang] = useState<Lang>(initial.lang);
   const [view, setView] = useState<View>(initial.view);
@@ -36,7 +37,7 @@ export default function Site({ initial }: { initial: Place }) {
 
   useEffect(() => {
     const sync = () => {
-      const next = readPlace(new URLSearchParams(location.search));
+      const next = readPlace(new URLSearchParams(location.search), assistant);
       setView(next.view);
       setLang(next.lang);
       setListingId(next.listingId);
@@ -47,7 +48,7 @@ export default function Site({ initial }: { initial: Place }) {
     setReady(true);
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
-  }, []);
+  }, [assistant]);
 
   useBrowserLayoutEffect(() => {
     if (shownListing.current === listingId) return;
@@ -99,6 +100,7 @@ export default function Site({ initial }: { initial: Place }) {
     setSeed(prompt);
     go('itinerary');
   };
+  const askAi = assistant ? (title: string) => plan(siteCopy[lang].planner.ask(title)) : undefined;
   const openService = (service: Service) => {
     if (service.category === 'restaurant') setRestaurant(service);
     else openListing(service.id);
@@ -106,7 +108,7 @@ export default function Site({ initial }: { initial: Place }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader lang={lang} view={listingId && view === 'home' ? 'services' : view} onLang={changeLang} onNavigate={(next) => (next === 'services' ? search() : go(next))} />
+      <SiteHeader lang={lang} assistant={assistant} view={listingId && view === 'home' ? 'services' : view} onLang={changeLang} onNavigate={(next) => (next === 'services' ? search() : go(next))} />
       {listingId && (
         <ListingPage
           key={listingId}
@@ -115,14 +117,14 @@ export default function Site({ initial }: { initial: Place }) {
           view={view}
           onBack={closeListing}
           onOpenListing={openListing}
-          onAskAi={(title) => plan(siteCopy[lang].planner.ask(title))}
+          onAskAi={askAi}
           onViewBookings={() => go('requests')}
         />
       )}
       {/* The list stays mounted under a service, so its filters survive going back. */}
       <div hidden={Boolean(listingId)} className={listingId ? undefined : 'contents'}>
-        {view === 'home' && <Home lang={lang} onSearch={search} onOpenListing={openListing} onOpenRestaurant={setRestaurant} onPlan={plan} />}
-        {view === 'services' && <Catalog key={catalogQuery} lang={lang} initialQuery={catalogQuery} onSelect={openListing} onAskAi={(title) => plan(siteCopy[lang].planner.ask(title))} />}
+        {view === 'home' && <Home lang={lang} onSearch={search} onOpenListing={openListing} onOpenRestaurant={setRestaurant} onPlan={plan} assistant={assistant} />}
+        {view === 'services' && <Catalog key={catalogQuery} lang={lang} initialQuery={catalogQuery} onSelect={openListing} onAskAi={askAi} />}
         {view === 'itinerary' && (
           <Planner
             // Remounts once the saved trip has been read, so its settings fill the form.
@@ -144,7 +146,7 @@ export default function Site({ initial }: { initial: Place }) {
         {view === 'requests' && <MyBookings lang={lang} onExplore={() => search()} />}
       </div>
       <SiteFooter lang={lang} />
-      {!listingId && <BottomNav lang={lang} view={view} onNavigate={(next) => (next === 'services' ? search() : go(next))} />}
+      {!listingId && <BottomNav lang={lang} assistant={assistant} view={view} onNavigate={(next) => (next === 'services' ? search() : go(next))} />}
 
       {restaurant && <RestaurantDialog service={restaurant} lang={lang} onClose={() => setRestaurant(null)} />}
     </div>

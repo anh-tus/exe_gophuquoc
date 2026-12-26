@@ -10,7 +10,7 @@
     "prisma:validate": "prisma validate --schema prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
     "pretest": "pnpm build",
-    "test": "node --test test/*.cjs"
+    "test": "node --test --test-concurrency=1 test/*.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.16.1",

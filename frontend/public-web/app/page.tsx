@@ -1,14 +1,17 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { fetchListing } from '../lib/api';
-import { readPlace } from '../lib/location';
+import { assistantEnabled, readPlace } from '../lib/location';
 import Site from './site';
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
+// Read per request, so the switch needs a restart but not a new build.
+const assistant = () => assistantEnabled(process.env.ASSISTANT_ENABLED);
+
 async function placeFrom(searchParams: Props['searchParams']) {
   const entries = Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]);
-  return readPlace(new URLSearchParams(entries.filter((entry): entry is [string, string] => Boolean(entry[1]))));
+  return readPlace(new URLSearchParams(entries.filter((entry): entry is [string, string] => Boolean(entry[1]))), assistant());
 }
 
 const listingForPreview = cache((id: string) => fetchListing(id, AbortSignal.timeout(2000)).catch(() => null));
@@ -30,5 +33,5 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function Page({ searchParams }: Props) {
-  return <Site initial={await placeFrom(searchParams)} />;
+  return <Site initial={await placeFrom(searchParams)} assistant={assistant()} />;
 }

@@ -23,7 +23,7 @@ export type Category = keyof typeof CATEGORY_LABELS;
 
 export type Booking = {
   id: string; status: BookingStatus; category: Category | null; titleVi: string | null; offeringTitleVi: string | null; startsAt: string | null; quantity: number;
-  totalPriceVnd: number | null; contactName: string | null; contactPhone: string | null; note: string | null; message: string | null;
+  totalPriceVnd: number | null; contactName: string | null; contactPhone: string | null; contactEmail: string | null; note: string | null; message: string | null;
   holdId: string | null; holdExpiresAt: string | null; cancelReason: string | null; createdAt: string;
   audits: Array<{ id: string; action: string; fromStatus: string | null; toStatus: string | null; createdAt: string }>;
 };

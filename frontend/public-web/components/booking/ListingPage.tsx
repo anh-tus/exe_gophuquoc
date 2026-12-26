@@ -20,7 +20,7 @@ type Props = {
   view: View;
   onBack: () => void;
   onOpenListing: (id: string) => void;
-  onAskAi: (title: string) => void;
+  onAskAi?: (title: string) => void;
   onViewBookings: () => void;
 };
 
@@ -128,7 +128,7 @@ export default function ListingPage({ listingId, lang, view, onBack, onOpenListi
     <main id="main" className="mx-auto w-full max-w-7xl px-4 py-4 pb-12 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">{back}</div>
-        <button type="button" onClick={() => onAskAi(title)} className="btn btn-quiet px-4">{t.catalog.ask}</button>
+        {onAskAi && <button type="button" onClick={() => onAskAi(title)} className="btn btn-quiet px-4">{t.catalog.ask}</button>}
         <button type="button" onClick={share} className="btn btn-quiet px-4">{t.detail.share}</button>
       </div>
 

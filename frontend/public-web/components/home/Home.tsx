@@ -18,12 +18,13 @@ type Props = {
   onOpenListing: (id: string) => void;
   onOpenRestaurant: (service: Service) => void;
   onPlan: (prompt?: string) => void;
+  assistant: boolean;
 };
 
 let introPlayed = false;
 const CATEGORIES: ListingCategory[] = ['TOUR', 'TRANSPORT', 'STAY', 'SPA', 'LAUNDRY'];
 
-export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, onPlan }: Props) {
+export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, onPlan, assistant }: Props) {
   const t = siteCopy[lang].home;
   const booking = bookingCopy[lang];
   const [listings, setListings] = useState<Listing[] | null>(null);
@@ -136,30 +137,34 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
         {listings && <button type="button" className="btn btn-quiet mt-8" onClick={() => onSearch()}>{t.all}</button>}
       </section>
 
-      <section aria-labelledby="plan-title" className="relative isolate overflow-clip bg-ink">
-        {/* `clip`, not `hidden`: a hidden box would become the scroller the drift is measured against. */}
-        <div className="drift absolute inset-x-0 -inset-y-[12%] -z-10">
-          <Image src="/island-boat.png" alt="" fill sizes="100vw" className="object-cover object-[50%_60%]" />
-        </div>
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-28">
-          <div className="max-w-xl rounded-2xl bg-white p-6 sm:p-8">
-            <h2 id="plan-title" className="heading text-3xl sm:text-4xl">{t.planTitle}</h2>
-            <p className="mt-3">{t.planBody}</p>
-            <form onSubmit={plan} className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <label className="sr-only" htmlFor="home-plan">{t.planPlaceholder}</label>
-              <input id="home-plan" className="field" maxLength={500} placeholder={t.planPlaceholder} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
-              <button type="submit" className="btn btn-primary whitespace-nowrap">{t.planSubmit}</button>
-            </form>
-            <ul className="mt-3">
-              {t.planIdeas.map((idea) => (
-                <li key={idea}><button type="button" className="min-h-11 text-left font-semibold text-deep underline underline-offset-4" onClick={() => setPrompt(idea)}>{idea}</button></li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+      {assistant && (
+        <>
+          <section aria-labelledby="plan-title" className="relative isolate overflow-clip bg-ink">
+            {/* `clip`, not `hidden`: a hidden box would become the scroller the drift is measured against. */}
+            <div className="drift absolute inset-x-0 -inset-y-[12%] -z-10">
+              <Image src="/island-boat.png" alt="" fill sizes="100vw" className="object-cover object-[50%_60%]" />
+            </div>
+            <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-28">
+              <div className="max-w-xl rounded-2xl bg-white p-6 sm:p-8">
+                <h2 id="plan-title" className="heading text-3xl sm:text-4xl">{t.planTitle}</h2>
+                <p className="mt-3">{t.planBody}</p>
+                <form onSubmit={plan} className="mt-5 flex flex-col gap-2 sm:flex-row">
+                  <label className="sr-only" htmlFor="home-plan">{t.planPlaceholder}</label>
+                  <input id="home-plan" className="field" maxLength={500} placeholder={t.planPlaceholder} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
+                  <button type="submit" className="btn btn-primary whitespace-nowrap">{t.planSubmit}</button>
+                </form>
+                <ul className="mt-3">
+                  {t.planIdeas.map((idea) => (
+                    <li key={idea}><button type="button" className="min-h-11 text-left font-semibold text-deep underline underline-offset-4" onClick={() => setPrompt(idea)}>{idea}</button></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
 
-      <FoodMenu lang={lang} onOpen={onOpenRestaurant} />
+          <FoodMenu lang={lang} onOpen={onOpenRestaurant} />
+        </>
+      )}
 
       <section aria-labelledby="how-title" className="bg-lagoon">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">

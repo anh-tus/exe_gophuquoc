@@ -6,11 +6,14 @@ export type Place = { view: View; lang: Lang; listingId: string | null };
 
 const VIEWS: View[] = ['home', 'services', 'itinerary', 'requests'];
 
-export function readPlace(params: URLSearchParams): Place {
+/** The value of the server's ASSISTANT_ENABLED. Off by default: the assistant works from a sample catalog. */
+export const assistantEnabled = (value: string | undefined) => value === 'true';
+
+export function readPlace(params: URLSearchParams, assistant: boolean): Place {
   const view = params.get('view') as View;
   const listingId = params.get('listing');
   return {
-    view: VIEWS.includes(view) ? view : listingId ? 'services' : 'home',
+    view: VIEWS.includes(view) && (assistant || view !== 'itinerary') ? view : listingId ? 'services' : 'home',
     lang: params.get('lang') === 'en' ? 'en' : 'vi',
     listingId: listingId && listingId.length <= 120 ? listingId : null,
   };

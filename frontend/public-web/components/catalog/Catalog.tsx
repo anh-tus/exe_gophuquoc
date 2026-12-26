@@ -11,7 +11,7 @@ import Icon, { CATEGORY_ICON } from '../ui/Icon';
 import ListingLink from '../ui/ListingLink';
 import Thumb from '../ui/Thumb';
 
-type Props = { lang: Lang; initialQuery: string; onAskAi: (title: string) => void; onSelect: (id: string) => void };
+type Props = { lang: Lang; initialQuery: string; onAskAi?: (title: string) => void; onSelect: (id: string) => void };
 
 const PRICES = { any: {}, under: { maxPriceVnd: '499999' }, middle: { minPriceVnd: '500000', maxPriceVnd: '1000000' }, above: { minPriceVnd: '1000001' } };
 type Price = keyof typeof PRICES;
@@ -162,7 +162,7 @@ export default function Catalog({ lang, initialQuery, onAskAi, onSelect }: Props
                   <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 sm:col-span-1 sm:col-start-2 sm:self-end">
                     <p>{hasPriceRange(item) && <span className="text-sm text-muted">{t.from} </span>}<strong className="text-lg tabular-nums">{formatVnd(lowestPrice(item))}</strong> <span className="text-sm text-muted">{t.units[item.category]}</span></p>
                     <div className="flex gap-2">
-                      <button type="button" className="btn btn-quiet px-4" onClick={() => onAskAi(title)}>{t.catalog.ask}</button>
+                      {onAskAi && <button type="button" className="btn btn-quiet px-4" onClick={() => onAskAi(title)}>{t.catalog.ask}</button>}
                       <ListingLink id={item.id} lang={lang} view="services" onOpen={onSelect} className="btn btn-primary px-4">{t.catalog.view}</ListingLink>
                     </div>
                   </div>

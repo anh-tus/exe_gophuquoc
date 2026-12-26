@@ -10,10 +10,10 @@ Còn thiếu để có 10 đơn thật (mục tiêu pilot):
 
 1. Nhánh `Dương` chưa được gộp vào nhánh chung, CI chưa chạy lần nào trên GitHub.
 2. Web chưa chạy trên internet, chưa đăng nhập bằng Google thật.
-3. Không ai được báo khi có đơn mới, trong khi hạn trả lời là 60 phút.
+3. Email báo đơn đã có code, nhưng chưa có tài khoản Resend nên chưa gửi thật.
 4. Chưa có đối tác thật. Trang quản trị đã nhập đủ thông tin, ảnh bằng đường dẫn, vị trí và lịch nhiều ngày.
 5. Khách chưa gửi được đánh giá trên web.
-6. Trợ lý AI và lịch trình vẫn đọc danh mục mẫu, có cả tên khách sạn thật kèm giá chưa xác minh.
+6. Trợ lý AI và lịch trình vẫn đọc danh mục mẫu, nên mặc định đã tắt.
 
 ## Các cách đã cân nhắc
 
@@ -61,24 +61,26 @@ Chi tiết: [`superpowers/plans/2026-12-26-nen-chung.md`](./superpowers/plans/20
 
 ## Đợt 2: Mở web an toàn
 
-**2.1 Service báo lỗi sớm**
+Phần code: [`superpowers/plans/2026-12-26-mo-web-an-toan.md`](./superpowers/plans/2026-12-26-mo-web-an-toan.md).
+
+**2.1 Service báo lỗi sớm** (xong 2026-12-26)
 - Thiếu biến môi trường bắt buộc thì service dừng khi khởi động và ghi **tên** biến, không ghi giá trị.
 - `/v1/health` kiểm tra database, trả 503 khi mất kết nối.
 - Lỗi API theo đúng `ErrorResponse { code, message, correlationId }` trong OpenAPI.
 
-**2.2 Tắt AI trên bản công khai**
+**2.2 Tắt AI trên bản công khai** (xong 2026-12-26)
 - Một công tắc phía server, mặc định **tắt**. Khi tắt, API trợ lý từ chối trước khi gọi Gemini và web ẩn lối vào trợ lý, lịch trình.
 - Các chỗ khác không hiện khách sạn hay nhà hàng có tên thật kèm giá chưa xác minh.
 
-**2.3 Triển khai**
+**2.3 Triển khai** (chưa làm, cần tài khoản của nhóm)
 - Theo `PROJECT_PLAN.md`: web ở Vercel, trang quản trị ở Cloudflare Pages, service ở Render, Postgres ở Neon.
 - Migration chạy bằng lệnh có người bấm, không tự chạy khi deploy.
 - Tạo project Firebase thật, bật đăng nhập Google, đặt `IDENTITY_ADMIN_EMAILS`.
 - **Kiểm tra trước với Render free:** service ngủ thì bộ hẹn giờ mỗi phút của Booking cũng ngừng, đơn sẽ không tự hết hạn hoặc báo quá 60 phút. Cần gói không ngủ cho Booking, hoặc một lịch bên ngoài gọi endpoint bảo trì có khóa.
 
-**2.4 Thông báo qua email**
+**2.4 Thông báo qua email** (code xong 2026-12-26, còn tài khoản Resend và tên miền gửi)
 - Bộ gửi đọc `OutboxEvent`, gửi ít nhất một lần, thử lại khi lỗi, không gửi trùng khi thử lại.
-- Admin nhận email khi có đơn mới và khi đơn quá 60 phút. Khách nhận khi đơn được xác nhận, bị hủy hoặc hết hạn.
+- Admin nhận email khi có đơn mới và khi đơn quá 60 phút. Khách nhận khi đơn được xác nhận, bị GOPU hủy hoặc hết hạn. Khách tự hủy thì báo cho admin.
 - Payload của outbox không chứa tên hay số điện thoại (ADR-003), nên email lấy thông tin lúc gửi và không ghi vào log.
 
 *Xong khi:* một người ngoài nhóm đặt bằng điện thoại, admin nhận email rồi xác nhận, khách nhận email kết quả.

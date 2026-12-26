@@ -93,6 +93,10 @@ services:
       SUPPLY_SERVICE_URL: http://supply-service:3102
       # Must be the key Supply expects.
       INTERNAL_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
+      # Email: set all three or none.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      BOOKING_NOTIFY_EMAILS: ${BOOKING_NOTIFY_EMAILS:-}
       PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
       OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:

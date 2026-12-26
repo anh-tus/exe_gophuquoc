@@ -18,6 +18,8 @@ export type AuthStatus = 'unconfigured' | 'loading' | 'signedOut' | 'signedIn' |
 type AuthValue = {
   status: AuthStatus;
   profile: Profile | null;
+  /** From the Google account, to prefill the booking form. */
+  email: string;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Runs a call with a valid GOPU token, renewing it once if the service rejects it. */
@@ -47,6 +49,7 @@ function loadAuth(): Promise<Auth> {
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(configured ? 'loading' : 'unconfigured');
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [email, setEmail] = useState('');
   // Kept in memory only: Firebase persists the login, and the GOPU token is re-issued from it.
   const session = useRef<{ value: Session; expiresAt: number } | null>(null);
   const user = useRef<User | null>(null);
@@ -76,6 +79,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
           user.current = next;
           session.current = null;
           setProfile(null);
+          setEmail(next?.email ?? '');
           if (!next) {
             setStatus('signedOut');
             return;
@@ -120,6 +124,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [renew]);
 
-  const value = useMemo(() => ({ status, profile, signIn, signOut, withToken }), [status, profile, signIn, signOut, withToken]);
+  const value = useMemo(() => ({ status, profile, email, signIn, signOut, withToken }), [status, profile, email, signIn, signOut, withToken]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "prisma:validate": "prisma validate --schema prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
-    "test": "pnpm build && node --experimental-strip-types --test src/profile-input.test.mts test/auth.test.cjs"
+    "test": "pnpm build && node --experimental-strip-types --test src/profile-input.test.mts test/auth.test.cjs test/platform.test.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.16.1",
