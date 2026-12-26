@@ -2,7 +2,7 @@
 
 Monorepo cho đồ án EXE. **GOPU** lấy Phú Quốc làm điểm khởi đầu; định hướng dài hạn là mở rộng thương hiệu đến những điểm du lịch khác. MVP hiện tại chỉ phục vụ Phú Quốc. Logo gốc: `frontend/public-web/public/brand/gopu-logo.png`.
 
-Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.md) (phạm vi, nghiệp vụ, roadmap), [`AGENTS.md`](./AGENTS.md) (quy ước kiến trúc), [`Docs/`](./Docs) (ADR và backlog).
+Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.md) (phạm vi, nghiệp vụ, roadmap), [`Docs/KE_HOACH_TIEP_THEO.md`](./Docs/KE_HOACH_TIEP_THEO.md) (việc cần làm tiếp), [`AGENTS.md`](./AGENTS.md) (quy ước kiến trúc), [`Docs/`](./Docs) (ADR và backlog).
 
 ## Trạng thái hiện tại
 
