@@ -53,7 +53,18 @@ model Listing {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   offerings Offering[]
+  views ListingView[]
   @@index([status, category, area])
+  @@schema("supply")
+}
+
+/// How many times customers opened a listing on one day in Phu Quoc. Nothing about who did.
+model ListingView {
+  listingId String
+  listing Listing @relation(fields: [listingId], references: [id])
+  day DateTime @db.Date
+  count Int @default(0)
+  @@id([listingId, day])
   @@schema("supply")
 }
 

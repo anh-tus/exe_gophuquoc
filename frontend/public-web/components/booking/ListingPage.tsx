@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import type { Lang } from '../../app/catalog';
-import { ApiError, fetchListing, fetchListings, hasPriceRange, lowestPrice, type Listing, type ListingDetail } from '../../lib/api';
+import { ApiError, fetchListing, fetchListings, hasPriceRange, lowestPrice, recordView, type Listing, type ListingDetail } from '../../lib/api';
 import { formatDuration, formatVnd } from '../../lib/format';
 import { bookingCopy, serviceErrorText } from '../../lib/i18n';
 import { placeHref, type View } from '../../lib/location';
@@ -41,6 +41,7 @@ export default function ListingPage({ listingId, lang, view, onBack, onOpenListi
     fetchListing(listingId, controller.signal)
       .then((value) => {
         setListing(value);
+        recordView(value.id);
         const open = value.offerings.find((item) => item.slots.some((slot) => slot.remaining >= item.minGuests)) ?? value.offerings[0];
         setOfferingId((current) => current || open?.id || '');
       })

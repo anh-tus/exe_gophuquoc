@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
     Since 0.7.0 every error from every service has the ErrorResponse shape. `message` was already there; `statusCode` and `error` are gone.
@@ -65,6 +65,15 @@ paths:
       responses:
         '200': { description: Published listing; every future slot includes the number of places remaining }
         '404': { description: Not found }
+  /listings/{id}/views:
+    post:
+      summary: Count one view of a listing
+      description: Open to anyone and stores only a daily count per listing. Clients call it once per tab and day. Added in 0.9.0.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Counted }
+        '404': { description: Not on sale }
   /holds:
     post:
       summary: Internal atomic 15-minute inventory hold
@@ -190,7 +199,13 @@ paths:
       summary: Review a completed booking
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Review' }
       responses:
+        '400': { description: Rating or comment not valid }
         '201': { description: Review created }
         '409': { description: Booking not completed or already reviewed }
   /bookings/{id}/sandbox-payment:
@@ -212,11 +227,37 @@ paths:
   /admin/bookings:
     get:
       security: [{ bearerAuth: [] }]
-      summary: List bookings for operations; includes contact details and audit trail
+      summary: List bookings for operations; includes contact details, audit trail and, since 0.9.0, the review
       parameters:
         - { in: query, name: status, schema: { $ref: '#/components/schemas/BookingStatus' } }
       responses:
         '200': { description: Up to 200 newest bookings }
+        '403': { description: Not an admin }
+  /admin/bookings/stats:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: How far bookings got, per listing
+      description: Bookings created in the last `days` days, counted in Phu Quoc time. Holds nothing about customers. Added in 0.9.0.
+      parameters:
+        - { in: query, name: days, required: true, schema: { type: integer, minimum: 1, maximum: 365 } }
+      responses:
+        '200':
+          description: One row per listing with bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [listingId, titleVi, requested, confirmed, completed, reviews, rating]
+                  properties:
+                    listingId: { type: string }
+                    titleVi: { type: [string, 'null'] }
+                    requested: { type: integer }
+                    confirmed: { type: integer, description: Ever confirmed, even if cancelled later }
+                    completed: { type: integer }
+                    reviews: { type: integer }
+                    rating: { type: [number, 'null'], description: Average of the reviews }
         '403': { description: Not an admin }
   /admin/bookings/{id}/confirm:
     post:
@@ -289,6 +330,19 @@ paths:
       responses:
         '200': { description: Updated listing }
         '400': { description: 'Empty name or area, a photo that is not https, only one coordinate, or a published listing left without a name or description in either language. Publishing also needs an active offering.' }
+  /admin/views:
+    get:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Views per listing in the last `days` days, in Phu Quoc time
+      description: Added in 0.9.0.
+      parameters:
+        - { in: query, name: days, required: true, schema: { type: integer, minimum: 1, maximum: 365 } }
+      responses:
+        '200':
+          description: One row per listing that was viewed
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, required: [listingId, views], properties: { listingId: { type: string }, views: { type: integer } } } }
   /admin/photos:
     post:
       security: [{ bearerAuth: [] }, { adminKey: [] }]
@@ -436,6 +490,12 @@ components:
         cancellation: { type: string, enum: [FLEXIBLE, NON_REFUNDABLE] }
         includesVi: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
         includesEn: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
+    Review:
+      type: object
+      required: [rating, comment]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000, description: May be empty }
     ErrorResponse:
       type: object
       required: [code, message, correlationId]

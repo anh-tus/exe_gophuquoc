@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import { requireAdmin, requireKey } from './access';
 import { savePhoto } from './photos';
@@ -13,6 +13,11 @@ export class SupplyController {
 
   @Get('listings/:id')
   listing(@Param('id') id: string) { return this.supply.listing(id); }
+
+  /** Open to anyone, like reading the listing. Counts only; the answer has no content. */
+  @Post('listings/:id/views')
+  @HttpCode(204)
+  recordView(@Param('id') id: string) { return this.supply.recordView(id); }
 
   @Post('holds')
   createHold(@Headers('x-service-key') key: string | undefined, @Body() input: HoldInput) {
@@ -42,6 +47,12 @@ export class SupplyController {
   async adminListings(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined) {
     await requireAdmin(key, authorization);
     return this.supply.adminListings();
+  }
+
+  @Get('admin/views')
+  async views(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Query('days') days?: string) {
+    await requireAdmin(key, authorization);
+    return this.supply.views(days);
   }
 
   @Post('admin/listings')

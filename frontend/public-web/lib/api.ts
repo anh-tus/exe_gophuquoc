@@ -1,4 +1,6 @@
 /** Typed access to the GOPU services. URLs are public; every secret stays on the servers. */
+import { islandDate } from './format';
+
 const IDENTITY_URL = process.env.NEXT_PUBLIC_IDENTITY_API_URL || 'http://localhost:3101';
 const SUPPLY_URL = process.env.NEXT_PUBLIC_SUPPLY_API_URL || 'http://localhost:3102';
 const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_API_URL || 'http://localhost:3103';
@@ -14,11 +16,12 @@ export type Listing = {
 };
 export type ListingDetail = Omit<Listing, 'offerings'> & { offerings: Array<Offering & { slots: Slot[] }> };
 export type BookingStatus = 'AWAITING_DEPOSIT' | 'PAYMENT_SUBMITTED' | 'CONFIRMED' | 'EXPIRED' | 'PENDING_PARTNER' | 'ESCALATED' | 'CANCELLED' | 'SERVICE_DELIVERED' | 'COMPLETED';
+export type Review = { rating: number; comment: string };
 export type Booking = {
   id: string; status: BookingStatus; category: ListingCategory | null; titleVi: string | null; titleEn: string | null; startsAt: string | null;
   /** Null on concierge requests and on bookings made before the package name was recorded. */
   offeringTitleVi: string | null; offeringTitleEn: string | null;
-  quantity: number; totalPriceVnd: number | null; holdExpiresAt: string | null; cancelReason: string | null; cancelledBy: 'CUSTOMER' | 'ADMIN' | null; createdAt: string;
+  quantity: number; totalPriceVnd: number | null; holdExpiresAt: string | null; cancelReason: string | null; cancelledBy: 'CUSTOMER' | 'ADMIN' | null; createdAt: string; review: Review | null;
 };
 export type Profile = { customerId: string; displayName: string | null; preferredLocale: string; role: 'CUSTOMER' | 'ADMIN' };
 export type Session = { accessToken: string; expiresIn: number; customer: Profile };
@@ -78,3 +81,16 @@ export const fetchBookings = (token: string): Promise<Booking[]> => call(`${BOOK
 
 export const cancelBooking = (token: string, id: string): Promise<{ booking: Booking }> =>
   call(`${BOOKING_URL}/v1/bookings/${encodeURIComponent(id)}/cancel`, authorized(token, { method: 'POST' }));
+
+export const sendReview = (token: string, id: string, review: Review): Promise<Review> =>
+  call(`${BOOKING_URL}/v1/bookings/${encodeURIComponent(id)}/reviews`, authorized(token, { method: 'POST', body: JSON.stringify(review) }));
+
+/** Counts one view per listing, tab and day. Sends nothing about the visitor, and never gets in their way. */
+export function recordView(id: string): void {
+  const key = `gopu-viewed:${id}:${islandDate(new Date().toISOString())}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch { /* storage is blocked: count anyway */ }
+  void fetch(`${SUPPLY_URL}/v1/listings/${encodeURIComponent(id)}/views`, { method: 'POST', keepalive: true, credentials: 'omit' }).catch(() => undefined);
+}

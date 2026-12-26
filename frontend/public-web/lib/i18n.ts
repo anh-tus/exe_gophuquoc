@@ -157,6 +157,11 @@ const bookingVi = {
     steps: ['Đã gửi', 'Đã xác nhận', 'Đã sử dụng'], heldUntil: (time: string) => `Đang giữ chỗ đến ${time}.`,
     code: 'Mã đơn', cancel: 'Hủy đơn', cancelAsk: 'Hủy đơn này?', cancelYes: 'Xác nhận hủy', cancelNo: 'Giữ đơn', cancelled: 'Đã hủy đơn.', reason: 'Lý do', concierge: 'Yêu cầu hỗ trợ', refresh: 'Tải lại',
   },
+  review: {
+    title: 'Dịch vụ này thế nào?', stars: (count: number) => `${count} trên 5 sao`, words: ['Rất tệ', 'Chưa tốt', 'Tạm được', 'Tốt', 'Rất tốt'],
+    comment: 'Nhận xét (không bắt buộc)', privacy: 'GOPU đọc đánh giá để cải thiện dịch vụ, chưa đăng công khai.', choose: 'Hãy chọn số sao trước khi gửi.',
+    send: 'Gửi đánh giá', sending: 'Đang gửi…', thanks: 'Cảm ơn bạn đã đánh giá.', yours: 'Đánh giá của bạn', later: 'Bạn có thể đánh giá khi đơn hoàn thành, sau khoảng 24 giờ.',
+  },
   statuses: {
     AWAITING_DEPOSIT: 'Chờ đặt cọc', PAYMENT_SUBMITTED: 'Đang kiểm tra thanh toán', PENDING_PARTNER: 'Chờ xác nhận', ESCALATED: 'GOPU đang xử lý', CONFIRMED: 'Đã xác nhận',
     CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn, chưa được xác nhận', SERVICE_DELIVERED: 'Đã sử dụng', COMPLETED: 'Hoàn thành',
@@ -226,6 +231,11 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
       steps: ['Sent', 'Confirmed', 'Used'], heldUntil: (time: string) => `Your places are held until ${time}.`,
       code: 'Booking code', cancel: 'Cancel booking', cancelAsk: 'Cancel this booking?', cancelYes: 'Yes, cancel', cancelNo: 'Keep it', cancelled: 'Booking cancelled.', reason: 'Reason', concierge: 'Support request', refresh: 'Refresh',
     },
+    review: {
+      title: 'How was it?', stars: (count: number) => `${count} out of 5 stars`, words: ['Very bad', 'Not good', 'Okay', 'Good', 'Very good'],
+      comment: 'Comment (optional)', privacy: 'GOPU reads reviews to improve the service and does not publish them yet.', choose: 'Choose a number of stars before sending.',
+      send: 'Send review', sending: 'Sending…', thanks: 'Thank you for your review.', yours: 'Your review', later: 'You can leave a review once the booking is completed, in about 24 hours.',
+    },
     statuses: {
       AWAITING_DEPOSIT: 'Awaiting deposit', PAYMENT_SUBMITTED: 'Checking payment', PENDING_PARTNER: 'Awaiting confirmation', ESCALATED: 'GOPU is following up', CONFIRMED: 'Confirmed',
       CANCELLED: 'Cancelled', EXPIRED: 'Expired without confirmation', SERVICE_DELIVERED: 'Used', COMPLETED: 'Completed',
@@ -272,6 +282,7 @@ const siteVi = {
       { title: 'Trả tiền cho nhà cung cấp', body: 'Thanh toán trực tiếp khi dùng dịch vụ. GOPU chưa thu tiền.' },
     ],
   },
+  crash: { title: 'Trang này vừa gặp lỗi', body: 'Hãy thử lại. Nếu bạn vừa gửi đơn, kiểm tra mục Đơn của tôi trước khi gửi lần nữa.', retry: 'Thử lại', home: 'Về trang chủ' },
   footer: { about: 'GOPU là đồ án khởi nghiệp của sinh viên, đang thử nghiệm tại Phú Quốc.', map: 'Bản đồ minh họa. Dự báo từ Open-Meteo.' },
   planner: {
     title: 'Lịch trình của bạn', heading: 'Hỏi GOPU AI', sampleTitle: 'Lịch trình mẫu Phú Quốc', sampleMade: 'Đã tạo lịch trình mẫu từ danh mục minh họa.',
@@ -312,6 +323,7 @@ export const siteCopy: Record<Lang, SiteCopy> = {
         { title: 'Pay the provider', body: 'You pay directly when you use the service. GOPU does not charge you.' },
       ],
     },
+    crash: { title: 'This page ran into a problem', body: 'Please try again. If you just sent a booking, check My bookings before sending it again.', retry: 'Try again', home: 'Go to the home page' },
     footer: { about: 'GOPU is a student startup project on trial in Phu Quoc.', map: 'Illustrative map. Forecast by Open-Meteo.' },
     planner: {
       title: 'Your itinerary', heading: 'Ask GOPU AI', sampleTitle: 'Sample Phu Quoc itinerary', sampleMade: 'Sample plan created from the demo catalog.',

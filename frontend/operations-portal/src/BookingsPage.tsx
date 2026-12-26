@@ -106,6 +106,7 @@ export default function BookingsPage({ run }: { run: Run }) {
               <p className="order-state">{STATUS_LABELS[booking.status]}</p>
               {isOpen(booking) && booking.holdExpiresAt && <p>Còn giữ chỗ {timeLeft(booking.holdExpiresAt)}</p>}
               {booking.cancelReason && <p>Lý do: {booking.cancelReason}</p>}
+              {booking.review && <p><strong>Khách chấm {booking.review.rating}/5 sao.</strong> {booking.review.comment}</p>}
             </div>
             <div>
               <p><strong>{booking.contactName ?? 'Chưa có tên khách'}</strong></p>

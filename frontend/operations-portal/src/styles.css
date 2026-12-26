@@ -222,6 +222,30 @@ p {
   color: var(--alert);
 }
 
+.funnel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 24px;
+  margin: 24px 0;
+}
+
+.funnel dt {
+  font-weight: 600;
+}
+
+.funnel dd {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel p {
+  min-height: 1.5em;
+  margin: 0;
+}
+
 @media (max-width: 860px) {
   .order {
     grid-template-columns: minmax(0, 1fr);

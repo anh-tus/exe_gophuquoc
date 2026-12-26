@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { countTimes, fitWithin, missingToPublish, parsePosition, parseTime, plainText } from './input.ts';
+import { joinFunnel, share } from './funnel.ts';
 
 test('coordinates pasted from Google Maps', () => {
   assert.deepEqual(parsePosition('10.21400, 103.96100'), { latitude: 10.214, longitude: 103.961 });
@@ -46,4 +47,21 @@ test('a large photo shrinks and keeps its shape, a small one is left alone', () 
   assert.deepEqual(fitWithin(3000, 4000, 1600), { width: 1200, height: 1600 });
   assert.deepEqual(fitWithin(800, 600, 1600), { width: 800, height: 600 });
   assert.deepEqual(fitWithin(8000, 2, 1600), { width: 1600, height: 1 });
+});
+
+test('the funnel joins views and bookings and leads with the most viewed', () => {
+  const names = new Map([['a', 'Cano'], ['b', 'Spa']]);
+  const views = [{ listingId: 'b', views: 4 }, { listingId: 'a', views: 10 }];
+  const bookings = [{ listingId: 'a', titleVi: 'Tên cũ', requested: 4, confirmed: 2, completed: 1, reviews: 1, rating: 5 }, { listingId: 'gone', titleVi: 'Đã gỡ', requested: 2, confirmed: 0, completed: 0, reviews: 1, rating: 2 }];
+  const { rows, total } = joinFunnel(names, views, bookings);
+  assert.deepEqual(rows.map((row) => [row.title, row.views, row.requested]), [['Cano', 10, 4], ['Spa', 4, 0], ['Đã gỡ', 0, 2]]);
+  assert.deepEqual(total, { views: 14, requested: 6, confirmed: 2, completed: 1, reviews: 2, rating: 3.5 });
+  assert.equal(joinFunnel(names, [], []).total.rating, null);
+});
+
+test('shares are only shown when there is something to compare with', () => {
+  assert.equal(share(2, 6), '33%');
+  assert.equal(share(0, 6), '0%');
+  assert.equal(share(3, 0), '');
+  assert.equal(share(6, 2), ''); // orders older than the first counted view
 });

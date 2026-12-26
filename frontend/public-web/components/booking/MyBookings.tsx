@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { formatDayParts, formatTime, formatVnd } from '../../lib/format';
 import { bookingCopy, serviceErrorText } from '../../lib/i18n';
 import { useToast } from '../ui/Toast';
+import ReviewForm, { ReviewSummary } from './ReviewForm';
 
 const OPEN: BookingStatus[] = ['PENDING_PARTNER', 'ESCALATED', 'AWAITING_DEPOSIT', 'PAYMENT_SUBMITTED'];
 const CLOSED: BookingStatus[] = ['CANCELLED', 'EXPIRED'];
@@ -135,6 +136,8 @@ export default function MyBookings({ lang, onExplore }: { lang: Lang; onExplore:
                   {OPEN.includes(booking.status) && booking.holdExpiresAt && <p>{t.bookings.heldUntil(formatTime(booking.holdExpiresAt))}</p>}
                   {booking.cancelReason && <p>{t.bookings.reason}: {booking.cancelReason}</p>}
                   {!closed && <Steps booking={booking} lang={lang} />}
+                  {booking.status === 'SERVICE_DELIVERED' && <p className="mt-4">{t.review.later}</p>}
+                  {booking.review ? <ReviewSummary review={booking.review} lang={lang} /> : booking.status === 'COMPLETED' && <ReviewForm bookingId={booking.id} lang={lang} onDone={load} />}
                   {canCancel(booking) && (
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       {asking === booking.id ? (

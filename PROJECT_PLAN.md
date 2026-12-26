@@ -479,7 +479,7 @@ Chat history được giữ 30 ngày. Lịch trình đã lưu được xóa 30 n
 - Weather: WeatherAPI và Google Weather Alerts.
 - AI: OpenAI API và Gemini API qua provider adapter.
 - Payment: SEPay.
-- Analytics: PostHog Cloud.
+- Analytics: tự đếm phễu trong pilot (ADR-005); PostHog Cloud xem lại sau pilot.
 - Error monitoring: Sentry.
 - CI/CD: GitHub Actions.
 

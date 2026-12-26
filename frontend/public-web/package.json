@@ -7,10 +7,11 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test app/api/assistant/logic.test.mjs app/api/assistant/golden.test.mjs lib/location.test.mjs"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test app/api/assistant/logic.test.mjs app/api/assistant/golden.test.mjs lib/location.test.mjs lib/errors.test.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@sentry/browser": "^11.29.0",
     "firebase": "^12.4.0",
     "next": "^15.4.5",
     "react": "^19.1.0",
