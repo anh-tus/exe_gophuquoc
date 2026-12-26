@@ -7,6 +7,7 @@ import RestaurantDialog from '../components/booking/RestaurantDialog';
 import Catalog from '../components/catalog/Catalog';
 import Home from '../components/home/Home';
 import Planner from '../components/planner/Planner';
+import AuthDialog from '../components/site/AuthDialog';
 import { BottomNav, SiteFooter, SiteHeader } from '../components/site/SiteChrome';
 import { useToast } from '../components/ui/Toast';
 import { siteCopy } from '../lib/i18n';
@@ -148,6 +149,7 @@ export default function Site({ initial, assistant }: { initial: Place; assistant
       <SiteFooter lang={lang} />
       {!listingId && <BottomNav lang={lang} assistant={assistant} view={view} onNavigate={(next) => (next === 'services' ? search() : go(next))} />}
 
+      <AuthDialog lang={lang} />
       {restaurant && <RestaurantDialog service={restaurant} lang={lang} onClose={() => setRestaurant(null)} />}
     </div>
   );

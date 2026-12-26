@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
     Since 0.7.0 every error from every service has the ErrorResponse shape. `message` was already there; `statusCode` and `error` are gone.
@@ -33,6 +33,7 @@ paths:
       responses:
         '201': { description: Identity JWT and customer profile }
         '401': { description: Invalid Firebase token }
+        '403': { description: 'Since 0.10.0. Registered with a password, but the email is not verified yet, or it belongs to an admin and must use Google' }
   /auth/me:
     get:
       security: [{ bearerAuth: [] }]

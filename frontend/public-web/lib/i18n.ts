@@ -105,6 +105,9 @@ export function assistantErrorText(code: string, copy: AssistantCopy): string {
   }
 }
 
+/** Only `pnpm dev:local` starts the website with sign-in; visitors never see this hint. */
+const isDev = process.env.NODE_ENV === 'development';
+
 const bookingVi = {
   categories: { TOUR: 'Tour & trải nghiệm', STAY: 'Lưu trú', TRANSPORT: 'Di chuyển & thuê xe', SPA: 'Spa & thư giãn', LAUNDRY: 'Giặt là' },
   units: { TOUR: '/ khách', STAY: '/ phòng / đêm', TRANSPORT: '/ xe', SPA: '/ khách', LAUNDRY: '/ kg' },
@@ -150,7 +153,24 @@ const bookingVi = {
     doneTitle: 'Đã gửi yêu cầu', doneBody: 'GOPU đang giữ chỗ cho bạn trong tối đa 2 giờ để chờ xác nhận. Đơn chỉ chắc chắn khi chuyển sang “Đã xác nhận”.', viewBookings: 'Xem đơn của tôi',
   },
   account: {
-    signIn: 'Đăng nhập', signOut: 'Đăng xuất', unconfigured: 'Đăng nhập chưa được cấu hình trên môi trường này.', failed: 'Chưa đăng nhập được. Hãy thử lại.', loading: 'Đang kiểm tra đăng nhập',
+    signIn: 'Đăng nhập', signOut: 'Đăng xuất', unconfigured: isDev ? 'Đăng nhập chưa bật. Dừng lệnh đang chạy website, chạy pnpm dev:local rồi tải lại trang.' : 'Đăng nhập chưa được cấu hình trên môi trường này.', failed: 'Chưa đăng nhập được. Hãy thử lại.', loading: 'Đang kiểm tra đăng nhập',
+    titles: { signIn: 'Đăng nhập', register: 'Tạo tài khoản', reset: 'Đặt lại mật khẩu', verify: 'Xác minh email', offline: 'Chưa kết nối được' },
+    actions: { signIn: 'Đăng nhập', register: 'Tạo tài khoản', reset: 'Gửi link đặt lại' },
+    name: 'Họ tên', email: 'Email', password: 'Mật khẩu', passwordRule: 'Ít nhất 8 ký tự.', passwordNeeded: 'Hãy nhập mật khẩu.', showPassword: 'Hiện', hidePassword: 'Ẩn',
+    forgot: 'Quên mật khẩu?', google: 'Tiếp tục với Google', noAccount: 'Chưa có tài khoản?', hasAccount: 'Đã có tài khoản?', backToSignIn: 'Quay lại đăng nhập',
+    resetBody: 'Nhập email của bạn, GOPU sẽ gửi link để đặt mật khẩu mới.',
+    resetSent: `Nếu email này có tài khoản, link đặt lại mật khẩu đang được gửi tới.${isDev ? ' Khi chạy trên máy, link nằm trong cửa sổ chạy pnpm dev:local.' : ''}`,
+    notSent: 'Đã tạo tài khoản nhưng chưa gửi được thư. Hãy bấm Gửi lại link.',
+    googleOnly: 'Email này chỉ đăng nhập được bằng Google. Hãy chọn Tiếp tục với Google.',
+    unverified: 'Bạn cần xác minh email trước khi đặt dịch vụ.',
+    verifyBody: 'Mở link xác minh trong thư gửi tới',
+    verifyHint: isDev ? 'Khi chạy trên máy, không có thư nào được gửi. Link nằm trong cửa sổ chạy pnpm dev:local.' : 'Chưa thấy thư? Hãy xem cả mục thư rác.',
+    verified: 'Tôi đã xác minh', notYet: 'Email chưa được xác minh. Hãy mở link trong thư rồi thử lại.', resend: 'Gửi lại link', resent: 'Đã gửi lại link xác minh.', otherAccount: 'Dùng email khác',
+    errors: {
+      credentials: 'Email hoặc mật khẩu không đúng. Nếu trước đây bạn dùng Google, hãy chọn Tiếp tục với Google.', emailUsed: 'Email này đã có tài khoản. Hãy đăng nhập, hoặc chọn Tiếp tục với Google.',
+      email: 'Email chưa đúng. Hãy kiểm tra lại, ví dụ ten@gmail.com.', weak: 'Mật khẩu cần ít nhất 8 ký tự.', tooMany: 'Bạn đã thử quá nhiều lần. Hãy chờ vài phút rồi thử lại.',
+      popup: 'Trình duyệt đã chặn cửa sổ Google. Hãy cho phép cửa sổ bật lên rồi thử lại.',
+    },
   },
   bookings: {
     title: 'Đơn của tôi', intro: 'Theo dõi các yêu cầu đặt dịch vụ của bạn.', signedOut: 'Đăng nhập để xem đơn của bạn.', empty: 'Bạn chưa có đơn nào.', explore: 'Khám phá dịch vụ',
@@ -224,7 +244,24 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
       doneTitle: 'Request sent', doneBody: 'GOPU is holding your places for up to 2 hours while it is confirmed. The booking is only final once it shows “Confirmed”.', viewBookings: 'View my bookings',
     },
     account: {
-      signIn: 'Sign in', signOut: 'Sign out', unconfigured: 'Sign-in is not configured in this environment.', failed: 'Sign-in did not complete. Please try again.', loading: 'Checking sign-in',
+      signIn: 'Sign in', signOut: 'Sign out', unconfigured: isDev ? 'Sign-in is off. Stop the website, run pnpm dev:local, then reload this page.' : 'Sign-in is not configured in this environment.', failed: 'Sign-in did not complete. Please try again.', loading: 'Checking sign-in',
+      titles: { signIn: 'Sign in', register: 'Create an account', reset: 'Reset your password', verify: 'Verify your email', offline: 'No connection' },
+      actions: { signIn: 'Sign in', register: 'Create account', reset: 'Send reset link' },
+      name: 'Full name', email: 'Email', password: 'Password', passwordRule: 'At least 8 characters.', passwordNeeded: 'Enter your password.', showPassword: 'Show', hidePassword: 'Hide',
+      forgot: 'Forgot your password?', google: 'Continue with Google', noAccount: 'New to GOPU?', hasAccount: 'Already have an account?', backToSignIn: 'Back to sign in',
+      resetBody: 'Enter your email and GOPU will send a link to set a new password.',
+      resetSent: `If this email has an account, a link to set a new password is on its way.${isDev ? ' On this computer, find the link in the window running pnpm dev:local.' : ''}`,
+      notSent: 'Your account was created, but the email was not sent. Choose Send the link again.',
+      googleOnly: 'This email can only sign in with Google. Choose Continue with Google.',
+      unverified: 'Verify your email before you book.',
+      verifyBody: 'Open the verification link sent to',
+      verifyHint: isDev ? 'On this computer no email is sent. Find the link in the window running pnpm dev:local.' : 'No email yet? Check your spam folder too.',
+      verified: 'I have verified it', notYet: 'This email is not verified yet. Open the link in the email, then try again.', resend: 'Send the link again', resent: 'The verification link was sent again.', otherAccount: 'Use another email',
+      errors: {
+        credentials: 'The email or password is not correct. If you used Google before, choose Continue with Google.', emailUsed: 'This email already has an account. Sign in, or choose Continue with Google.',
+        email: 'This email is not valid. Check it, for example name@gmail.com.', weak: 'The password needs at least 8 characters.', tooMany: 'Too many attempts. Wait a few minutes, then try again.',
+        popup: 'Your browser blocked the Google window. Allow pop-ups, then try again.',
+      },
     },
     bookings: {
       title: 'My bookings', intro: 'Follow your booking requests.', signedOut: 'Sign in to see your bookings.', empty: 'You have no bookings yet.', explore: 'Explore services',
@@ -258,6 +295,35 @@ export function serviceErrorText(status: number | undefined, copy: BookingCopy):
   if (status === 401) return copy.errors.unauthorized;
   if (status === 429) return copy.errors.tooMany;
   return copy.errors.other;
+}
+
+/** Turns a Firebase sign-in error code into a sentence; empty when the customer simply changed their mind. */
+export function authErrorText(code: string | undefined, copy: BookingCopy): string {
+  const { errors, failed } = copy.account;
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return errors.credentials;
+    case 'auth/email-already-in-use':
+      return errors.emailUsed;
+    case 'auth/invalid-email':
+      return errors.email;
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return errors.weak;
+    case 'auth/too-many-requests':
+      return errors.tooMany;
+    case 'auth/popup-blocked':
+      return errors.popup;
+    case 'auth/network-request-failed':
+      return copy.unreachable;
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return '';
+    default:
+      return failed;
+  }
 }
 
 const siteVi = {

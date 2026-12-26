@@ -7,6 +7,8 @@ Rút từ `PROJECT_PLAN.md` mục 12, chỉ gồm luồng đã làm. Chạy trê
 | # | Việc | Kết quả đúng | Đã thử |
 | --- | --- | --- | --- |
 | 1 | Khách đăng nhập bằng Google trên iPhone và Android | Vào được, thấy tên mình | |
+| 1b | Tạo tài khoản bằng email và mật khẩu, trên điện thoại | Chưa đặt được cho tới khi mở link trong thư; thư không vào mục rác | |
+| 1c | Quên mật khẩu | Nhận thư, đặt mật khẩu mới, đăng nhập được | |
 | 2 | Đăng nhập trang quản trị bằng tài khoản không phải admin | Báo không có quyền | |
 | 3 | Tìm dịch vụ không dấu, bằng tiếng Việt và tiếng Anh | Ra đúng dịch vụ | |
 | 4 | Không có dịch vụ mang nhãn “Dữ liệu mẫu” nào trên web | Không thấy | |

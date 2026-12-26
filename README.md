@@ -10,7 +10,7 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 
 | Phần | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập Google, đặt chỗ, đơn của tôi, đánh giá, thời tiết Open-Meteo, tỷ giá USD/VND. Chat GOPU AI (Gemini), lịch trình và nhà hàng mẫu **mặc định tắt**, bật bằng `ASSISTANT_ENABLED=true` |
+| `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập bằng Google hoặc email và mật khẩu, đặt chỗ, đơn của tôi, đánh giá, thời tiết Open-Meteo, tỷ giá USD/VND. Chat GOPU AI (Gemini), lịch trình và nhà hàng mẫu **mặc định tắt**, bật bằng `ASSISTANT_ENABLED=true` |
 | Dữ liệu dịch vụ trên web | **API thật, nội dung mẫu** | Danh mục đọc từ Supply. 15 dịch vụ seed có nhãn “Dữ liệu mẫu”. Trang chủ cũng đọc từ Supply; trợ lý AI, lịch trình và nhà hàng vẫn dùng `app/catalog.ts` |
 | Đặt chỗ trên web | **Đã có** | Yêu cầu giữ chỗ 2 giờ, admin xác nhận, khách trả trực tiếp đối tác. Xem `Docs/ADR-003-partner-direct-booking.md` |
 | `backend/identity-service` | **Đã có** | Firebase ID token → JWT nội bộ, `GET/PATCH /v1/auth/me`, quyền `ADMIN` theo danh sách email |
@@ -41,8 +41,8 @@ pnpm dev:local
 
 `dev:local` chạy migration, thêm dữ liệu mẫu cho 30 ngày tới, rồi bật ba service, website, trang quản trị và emulator. Tắt `pnpm dev:web` trước để tránh trùng cổng 3000. Chỉ chạy với database trên localhost.
 
-- Website: http://localhost:3000. Bấm **Đăng nhập** → **Add new account** → nhập email bất kỳ.
-- Quản trị: http://localhost:5174. Đăng nhập bằng `admin@gopu.local`.
+- Website: http://localhost:3000. Bấm **Đăng nhập** → **Tạo tài khoản**, rồi mở link xác minh hiện trong cửa sổ đang chạy lệnh; hoặc **Tiếp tục với Google** → **Add new account** → nhập email bất kỳ.
+- Quản trị: http://localhost:5174. Đăng nhập Google bằng `admin@gopu.local` (admin không dùng được mật khẩu, xem [ADR-006](./Docs/ADR-006-email-password-sign-in.md)).
 - `pnpm db:setup` chỉ chạy migration và thêm dữ liệu mẫu.
 
 ## Chạy toàn bộ stack bằng Docker
@@ -77,7 +77,7 @@ pnpm dev:web
 | Supply API | http://localhost:3102/v1/health |
 | Booking API | http://localhost:3103/v1/health |
 
-`pnpm dev:web`, `pnpm dev:zalo`, `pnpm dev:portal`, `pnpm dev:services`, hoặc `pnpm dev` cho tất cả. Đừng chạy public web trực tiếp và container cùng lúc trên cổng 3000.
+`pnpm dev:web`, `pnpm dev:zalo`, `pnpm dev:portal`, `pnpm dev:services`, hoặc `pnpm dev` cho tất cả. Các lệnh này **không có đăng nhập** nếu chưa tự đặt biến Firebase; muốn đăng nhập trên máy, dùng `pnpm dev:local`. Đừng chạy public web trực tiếp và container cùng lúc trên cổng 3000.
 
 Backend chạy trực tiếp **không tự nạp** `.env` ở gốc repo. Khi cần chạy service ngoài Docker, export biến môi trường trong shell hoặc dùng `dotenv-cli`; đừng sửa code để đọc file `.env` riêng.
 

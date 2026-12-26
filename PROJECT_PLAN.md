@@ -299,7 +299,7 @@ Ba frontend deploy độc lập nhưng dùng chung TypeScript, design token và 
 
 ### Identity Service
 
-- Firebase Auth cho Google, email magic link và SMS OTP.
+- Firebase Auth cho Google, email và mật khẩu (ADR-006), SMS OTP.
 - Zalo authorization và phone consent.
 - Xác minh Firebase/Zalo token rồi phát hành JWT của nền tảng.
 - Quản lý user, external identity, account linking và role.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '../../app/catalog';
 import { ApiError, cancelBooking, fetchBookings, type Booking, type BookingStatus } from '../../lib/api';
-import { useAuth } from '../../lib/auth';
+import { useAuth, type AuthStatus } from '../../lib/auth';
 import { formatDayParts, formatTime, formatVnd } from '../../lib/format';
 import { bookingCopy, serviceErrorText } from '../../lib/i18n';
 import { useToast } from '../ui/Toast';
@@ -73,8 +73,10 @@ export default function MyBookings({ lang, onExplore }: { lang: Lang; onExplore:
     setBookings(await withToken(fetchBookings).catch(() => bookings));
   };
 
-  const notice =
-    status === 'unconfigured' ? t.account.unconfigured : status === 'loading' ? t.account.loading : status === 'unavailable' ? t.unreachable : t.bookings.signedOut;
+  const notices: Partial<Record<AuthStatus, string>> = {
+    unconfigured: t.account.unconfigured, loading: t.account.loading, unavailable: t.unreachable, unverified: t.account.unverified,
+  };
+  const actions: Partial<Record<AuthStatus, string>> = { unavailable: t.retry, unverified: t.account.titles.verify };
 
   return (
     <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -87,10 +89,10 @@ export default function MyBookings({ lang, onExplore }: { lang: Lang; onExplore:
 
       {status !== 'signedIn' && (
         <div className="mt-8 rounded-2xl bg-lagoon p-6 sm:p-10">
-          <p className="text-lg">{notice}</p>
-          {(status === 'signedOut' || status === 'unavailable') && (
+          <p className="text-lg">{notices[status] ?? t.bookings.signedOut}</p>
+          {status !== 'unconfigured' && status !== 'loading' && (
             <button type="button" className="btn btn-primary mt-5" onClick={() => signIn().catch(() => toast(t.account.failed))}>
-              {status === 'unavailable' ? t.retry : t.account.signIn}
+              {actions[status] ?? t.account.signIn}
             </button>
           )}
         </div>

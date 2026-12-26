@@ -14,7 +14,7 @@ export class AuthController {
 
   @Get('me')
   async getMe(@Headers('authorization') authorization?: string) {
-    return this.auth.getCustomer(this.auth.customerIdFromBearer(authorization));
+    return this.auth.me(authorization);
   }
 
   @Patch('me')
