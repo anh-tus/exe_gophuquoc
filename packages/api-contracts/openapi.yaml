@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.3.0
+  version: 0.5.0
   description: Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
 servers:
   - url: https://api.example.invalid/v1
@@ -101,7 +101,7 @@ paths:
       security: [{ bearerAuth: [] }]
       summary: List own bookings
       responses:
-        '200': { description: Bookings }
+        '200': { description: 'Bookings. Since 0.5.0 each carries offeringTitleVi and offeringTitleEn, the package name when it was booked; null on older bookings and concierge requests' }
   /bookings/instant:
     post:
       security: [{ bearerAuth: [] }]
@@ -250,7 +250,10 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [category, titleVi, titleEn, area] }
+            schema:
+              allOf:
+                - { type: object, required: [category, titleVi, titleEn, area] }
+                - { $ref: '#/components/schemas/VisitDetails' }
       responses:
         '201': { description: Draft listing }
   /admin/listings/{id}:
@@ -259,6 +262,11 @@ paths:
       summary: Update a listing or its status (DRAFT, PUBLISHED, ARCHIVED)
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitDetails' }
       responses:
         '200': { description: Updated listing }
   /admin/listings/{id}/offerings:
@@ -271,20 +279,26 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [titleVi, titleEn, unitPriceVnd, capacity] }
+            schema:
+              allOf:
+                - { type: object, required: [titleVi, titleEn, unitPriceVnd, capacity] }
+                - { $ref: '#/components/schemas/OfferingTerms' }
       responses:
         '201': { description: Offering }
   /admin/offerings/{id}:
     patch:
       security: [{ bearerAuth: [] }, { adminKey: [] }]
-      summary: Change price, titles or availability; existing holds keep their price
+      summary: Change price, titles, terms or availability; existing holds keep their price and cancellation policy
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, properties: { unitPriceVnd: { type: integer, minimum: 0 }, active: { type: boolean }, titleVi: { type: string }, titleEn: { type: string } } }
+            schema:
+              allOf:
+                - { type: object, properties: { unitPriceVnd: { type: integer, minimum: 0 }, active: { type: boolean }, titleVi: { type: string }, titleEn: { type: string } } }
+                - { $ref: '#/components/schemas/OfferingTerms' }
       responses:
         '200': { description: Updated offering }
   /admin/offerings/{id}/slots:
@@ -322,6 +336,25 @@ components:
     BookingStatus:
       type: string
       enum: [AWAITING_DEPOSIT, PAYMENT_SUBMITTED, CONFIRMED, EXPIRED, PENDING_PARTNER, ESCALATED, CANCELLED, SERVICE_DELIVERED, COMPLETED]
+    VisitDetails:
+      type: object
+      description: >
+        Also returned on every listing. Null means not known yet; clients must say so rather than guess.
+        In requests, both meeting point languages are sent together. Added in 0.4.0; older clients can ignore it.
+      properties:
+        meetingPointVi: { type: [string, 'null'], maxLength: 300 }
+        meetingPointEn: { type: [string, 'null'], maxLength: 300 }
+        minAge: { type: [integer, 'null'], minimum: 0, maximum: 99, description: 0 means every age }
+    OfferingTerms:
+      type: object
+      description: >
+        Also returned on every offering. The two inclusion lists hold the same items in the same order;
+        an empty list means not known yet. Inclusions were added in 0.4.0; older clients can ignore them.
+      properties:
+        durationMinutes: { type: [integer, 'null'], minimum: 1 }
+        cancellation: { type: string, enum: [FLEXIBLE, NON_REFUNDABLE] }
+        includesVi: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
+        includesEn: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
     ErrorResponse:
       type: object
       required: [code, message]

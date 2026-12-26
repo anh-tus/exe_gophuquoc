@@ -43,6 +43,11 @@ model Listing {
   latitude Float?
   longitude Float?
   imageUrl String?
+  /// Where guests go, in words. Null means GOPU does not know it yet.
+  meetingPointVi String?
+  meetingPointEn String?
+  /// 0 means every age; null means not known yet.
+  minAge Int?
   partnerRef String?
   publishedAt DateTime?
   createdAt DateTime @default(now())
@@ -64,6 +69,9 @@ model Offering {
   maxGuests Int
   durationMinutes Int?
   cancellation String @default("FLEXIBLE")
+  /// What the price covers. Both lists describe the same items in the same order.
+  includesVi String[] @default([])
+  includesEn String[] @default([])
   active Boolean @default(true)
   slots InventorySlot[]
   createdAt DateTime @default(now())

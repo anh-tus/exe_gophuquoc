@@ -14,7 +14,7 @@ Legal gate để thu cọc chưa xong, nên luồng đặt chỗ dùng được 
 
 | Từ | Sang | Ai | Điều kiện và tác động |
 | --- | --- | --- | --- |
-| (mới) | `PENDING_PARTNER` | Khách | Giữ chỗ, gia hạn hold lên 2 giờ, lưu giá và tên dịch vụ tại lúc đặt |
+| (mới) | `PENDING_PARTNER` | Khách | Giữ chỗ, gia hạn hold lên 2 giờ, lưu giá, tên dịch vụ và tên gói tại lúc đặt |
 | `PENDING_PARTNER` | `ESCALATED` | Hệ thống | Quá 60 phút chưa phản hồi |
 | `PENDING_PARTNER`, `ESCALATED` | `CONFIRMED` | Admin | Còn hạn; xác nhận hold ở Supply trước, rồi mới đổi trạng thái |
 | `PENDING_PARTNER`, `ESCALATED` | `CANCELLED` | Admin hoặc khách | Admin phải ghi lý do; trả chỗ |
@@ -46,6 +46,10 @@ Tên và số điện thoại liên hệ chỉ nằm trong bảng `Booking`, kh�
 ### Tương thích client
 
 Hợp đồng lên `0.3.0`. Các trường mới chỉ được thêm vào phản hồi, request cũ vẫn chạy. Thay đổi hành vi duy nhất: `cancel` không còn nhận đơn `SERVICE_DELIVERED` hoặc đơn đã bắt đầu (trả `409`).
+
+Hợp đồng `0.4.0` (2026-12-26) thêm `meetingPointVi`, `meetingPointEn`, `minAge` cho dịch vụ và `includesVi`, `includesEn` cho gói. Chỉ thêm trường, client cũ bỏ qua được. `null` hoặc danh sách rỗng nghĩa là chưa có thông tin, client phải nói rõ thay vì đoán.
+
+Hợp đồng `0.5.0` (2026-12-26) thêm `offeringTitleVi`, `offeringTitleEn` vào đơn: tên gói tại lúc đặt. Đơn cũ và yêu cầu hỗ trợ trả `null`, client bỏ qua dòng này.
 
 ## Giới hạn đã chấp nhận
 

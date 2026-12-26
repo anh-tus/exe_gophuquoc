@@ -37,7 +37,7 @@ before(() => {
       const { idempotencyKey } = JSON.parse(init.body);
       if (idempotencyKey.length > 128) return reply({}, 400);
       let hold = [...holds.values()].find((item) => item.key === idempotencyKey);
-      if (!hold) { hold = { id: randomUUID(), key: idempotencyKey, status: 'ACTIVE', expiresAt: new Date(Date.now() + 900_000).toISOString(), totalPriceVnd: 900000, unitPriceVnd: 450000, category: 'TOUR', cancellationPolicy: 'FLEXIBLE', listingId: 'l1', titleVi: 'Cano', titleEn: 'Boat' }; holds.set(hold.id, hold); }
+      if (!hold) { hold = { id: randomUUID(), key: idempotencyKey, status: 'ACTIVE', expiresAt: new Date(Date.now() + 900_000).toISOString(), totalPriceVnd: 900000, unitPriceVnd: 450000, category: 'TOUR', cancellationPolicy: 'FLEXIBLE', listingId: 'l1', titleVi: 'Cano', titleEn: 'Boat', offeringTitleVi: 'Gói kèm bữa trưa', offeringTitleEn: 'With lunch' }; holds.set(hold.id, hold); }
       return reply(hold);
     }
     const hold = holds.get(id);
@@ -59,6 +59,8 @@ test('request holds places, snapshots price, and is idempotent', options, async 
   assert.equal(a.status, 'PENDING_PARTNER');
   assert.equal(a.totalPriceVnd, 900000);
   assert.equal(a.titleVi, 'Cano');
+  assert.equal(a.offeringTitleVi, 'Gói kèm bữa trưa');
+  assert.equal(a.offeringTitleEn, 'With lunch');
   assert.equal(holdOf(a), 'ACTIVE');
   await assert.rejects(create(customer, key, { ...body, quantity: 3 }), /Idempotency/);
   const events = await db.outboxEvent.findMany({ where: { aggregateId: a.id } });

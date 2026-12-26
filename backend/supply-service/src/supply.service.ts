@@ -54,11 +54,11 @@ export class SupplyService {
         ...(date ? { slots: { some: { dateTime: { gte: new Date(date.getTime()), lt: new Date(date.getTime() + 86400000) }, blocked: false } } } : {}),
       } },
     };
-    return this.db.listing.findMany({ where, take: 100, orderBy: { publishedAt: 'desc' }, include: { offerings: { where: { active: true }, select: { id: true, titleVi: true, titleEn: true, unitPriceVnd: true, minGuests: true, maxGuests: true, durationMinutes: true, cancellation: true } } } });
+    return this.db.listing.findMany({ where, take: 100, orderBy: { publishedAt: 'desc' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, titleVi: true, titleEn: true, unitPriceVnd: true, minGuests: true, maxGuests: true, durationMinutes: true, cancellation: true, includesVi: true, includesEn: true } } } });
   }
 
   async listing(id: string) {
-    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 120, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
+    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 120, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
     if (!item) throw new NotFoundException('Listing not found');
     const slotIds = item.offerings.flatMap(offering => offering.slots.map(slot => slot.id));
     const used = await this.db.inventoryHold.groupBy({ by: ['slotId'], where: { slotId: { in: slotIds }, ...consumesInventory() }, _sum: { quantity: true } });
@@ -139,13 +139,13 @@ export class SupplyService {
 
   async createListing(data: any) {
     if (!data || !Object.values(ServiceCategory).includes(data.category) || typeof data.titleVi !== 'string' || typeof data.titleEn !== 'string' || typeof data.area !== 'string') throw new BadRequestException('Invalid listing');
-    return this.db.listing.create({ data: { category: data.category, titleVi: data.titleVi, titleEn: data.titleEn, descriptionVi: data.descriptionVi ?? '', descriptionEn: data.descriptionEn ?? '', area: data.area, latitude: finiteOptional(data.latitude), longitude: finiteOptional(data.longitude), imageUrl: data.imageUrl ?? null, partnerRef: data.partnerRef ?? null } });
+    return this.db.listing.create({ data: { category: data.category, titleVi: data.titleVi, titleEn: data.titleEn, descriptionVi: data.descriptionVi ?? '', descriptionEn: data.descriptionEn ?? '', area: data.area, latitude: finiteOptional(data.latitude), longitude: finiteOptional(data.longitude), imageUrl: data.imageUrl ?? null, partnerRef: data.partnerRef ?? null, ...visitDetails(data) } });
   }
 
   async updateListing(id: string, data: any) {
     const found = await this.db.listing.findUnique({ where: { id } });
     if (!found) throw new NotFoundException('Listing not found');
-    const allowed: Record<string, unknown> = {};
+    const allowed: Record<string, unknown> = visitDetails(data);
     for (const field of ['titleVi', 'titleEn', 'descriptionVi', 'descriptionEn', 'area', 'imageUrl', 'partnerRef']) if (typeof data?.[field] === 'string') allowed[field] = data[field];
     if (data?.latitude !== undefined) allowed.latitude = finiteOptional(data.latitude);
     if (data?.longitude !== undefined) allowed.longitude = finiteOptional(data.longitude);
@@ -161,19 +161,23 @@ export class SupplyService {
     const minGuests = positiveInt(data?.minGuests ?? 1);
     const maxGuests = positiveInt(data?.maxGuests ?? capacity);
     if (minGuests > maxGuests || typeof data?.titleVi !== 'string' || typeof data?.titleEn !== 'string' || !['FLEXIBLE', 'NON_REFUNDABLE'].includes(data?.cancellation ?? 'FLEXIBLE')) throw new BadRequestException('Invalid offering');
-    return this.db.offering.create({ data: { listingId, titleVi: data.titleVi, titleEn: data.titleEn, unitPriceVnd: price, capacity, minGuests, maxGuests, durationMinutes: data.durationMinutes === undefined ? null : positiveInt(data.durationMinutes), cancellation: data.cancellation ?? 'FLEXIBLE' } });
+    return this.db.offering.create({ data: { listingId, titleVi: data.titleVi, titleEn: data.titleEn, unitPriceVnd: price, capacity, minGuests, maxGuests, cancellation: data.cancellation ?? 'FLEXIBLE', ...offeringTerms(data) } });
   }
 
   async updateOffering(id: string, data: any) {
     const found = await this.db.offering.findUnique({ where: { id } });
     if (!found) throw new NotFoundException('Offering not found');
-    const allowed: Prisma.OfferingUpdateInput = {};
+    const allowed: Prisma.OfferingUpdateInput = offeringTerms(data);
     if (data?.unitPriceVnd !== undefined) allowed.unitPriceVnd = positiveInt(data.unitPriceVnd, true);
     if (typeof data?.active === 'boolean') allowed.active = data.active;
     if (typeof data?.titleVi === 'string' && data.titleVi.trim()) allowed.titleVi = data.titleVi.trim();
     if (typeof data?.titleEn === 'string' && data.titleEn.trim()) allowed.titleEn = data.titleEn.trim();
+    if (data?.cancellation !== undefined) {
+      if (!['FLEXIBLE', 'NON_REFUNDABLE'].includes(data.cancellation)) throw new BadRequestException('Invalid cancellation policy');
+      allowed.cancellation = data.cancellation;
+    }
     if (!Object.keys(allowed).length) throw new BadRequestException('Nothing to update');
-    // Existing holds and bookings keep the price they were created with.
+    // Existing holds and bookings keep the price and cancellation policy they were created with.
     return this.db.offering.update({ where: { id }, data: allowed });
   }
 
@@ -204,6 +208,40 @@ function parseOptionalInt(value?: string): number | undefined {
 function positiveInt(value: unknown, allowZero = false): number {
   if (!Number.isSafeInteger(value) || (value as number) < (allowZero ? 0 : 1)) throw new BadRequestException('Invalid number');
   return value as number;
+}
+/** Fields left out stay as they are; `null` or empty clears them. Both languages change together. */
+export function visitDetails(data: any): { meetingPointVi?: string | null; meetingPointEn?: string | null; minAge?: number | null } {
+  const details: ReturnType<typeof visitDetails> = {};
+  if (data?.meetingPointVi !== undefined || data?.meetingPointEn !== undefined) {
+    const [vi, en] = [data.meetingPointVi, data.meetingPointEn].map((value) => {
+      if (value === null || value === undefined) return null;
+      if (typeof value !== 'string' || value.trim().length > 300) throw new BadRequestException('Invalid meeting point');
+      return value.trim() || null;
+    });
+    if (!vi !== !en) throw new BadRequestException('Meeting point needs both languages');
+    details.meetingPointVi = vi;
+    details.meetingPointEn = en;
+  }
+  if (data?.minAge !== undefined) {
+    details.minAge = data.minAge === null ? null : positiveInt(data.minAge, true);
+    if (details.minAge !== null && details.minAge > 99) throw new BadRequestException('Invalid minimum age');
+  }
+  return details;
+}
+
+export function offeringTerms(data: any): { durationMinutes?: number | null; includesVi?: string[]; includesEn?: string[] } {
+  const terms: ReturnType<typeof offeringTerms> = {};
+  if (data?.durationMinutes !== undefined) terms.durationMinutes = data.durationMinutes === null ? null : positiveInt(data.durationMinutes);
+  if (data?.includesVi !== undefined || data?.includesEn !== undefined) {
+    const [vi, en] = [data.includesVi, data.includesEn].map((value) => {
+      if (!Array.isArray(value) || value.length > 20 || value.some((item) => typeof item !== 'string' || !item.trim() || item.trim().length > 160)) throw new BadRequestException('Invalid list of inclusions');
+      return value.map((item: string) => item.trim());
+    });
+    if (vi.length !== en.length) throw new BadRequestException('Inclusions need the same items in both languages');
+    terms.includesVi = vi;
+    terms.includesEn = en;
+  }
+  return terms;
 }
 function finiteOptional(value: unknown): number | null {
   if (value === null || value === undefined) return null;

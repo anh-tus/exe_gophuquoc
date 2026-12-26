@@ -21,6 +21,8 @@ All paths start with `/v1`.
 - `POST /holds/:id/confirm`, `/release`, and `/extend` require `X-Service-Key`. Release is repeatable and also returns the places of a confirmed hold. Extend succeeds at most once while active and unexpired, for up to two hours.
 - `GET`/`POST /admin/listings`, `PATCH /admin/listings/:id`, `POST /admin/listings/:id/offerings`, `PATCH /admin/offerings/:id`, and `POST /admin/offerings/:id/slots` require a GOPU bearer token whose role is `ADMIN`, or `X-Admin-Key` from a server-side script.
 
+Listings carry an optional meeting point (both languages together) and `minAge` (0 means every age). Offerings carry `includesVi`/`includesEn`, two lists of the same items in the same order. Null or an empty list means the partner has not told us yet, and clients must say so. Changing an offering's `cancellation` does not affect existing holds or bookings.
+
 Hold creation uses a serializable database transaction and a unique idempotency key. Inventory counts confirmed holds and unexpired active holds. Expired holds stop consuming inventory even before their stored state is updated. The `capacity` on a slot cannot be reduced below reservations already made.
 
 Pilot operations still need a scheduler to mark old active holds as `EXPIRED` for reporting; capacity calculation does not depend on that scheduler. Partner listing proposals and approval workflow need a separate authenticated partner/admin interface before exposing pilot inventory management outside trusted operators.

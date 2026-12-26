@@ -7,7 +7,7 @@ import { parseSlotRequest } from './request-input';
 import { signedSandboxForm, validSecret } from './sepay';
 
 type Customer = { customerId: string; displayName?: string; preferredLocale?: string; role?: string };
-type Hold = { id: string; expiresAt: string; unitPriceVnd: number; totalPriceVnd: number; status: string; category: string; cancellationPolicy: string; listingId?: string; titleVi?: string; titleEn?: string };
+type Hold = { id: string; expiresAt: string; unitPriceVnd: number; totalPriceVnd: number; status: string; category: string; cancellationPolicy: string; listingId?: string; titleVi?: string; titleEn?: string; offeringTitleVi?: string; offeringTitleEn?: string };
 const HOUR = 3_600_000;
 const OPEN_REQUEST: BookingStatus[] = ['PENDING_PARTNER', 'ESCALATED'];
 const CANCELLABLE: BookingStatus[] = ['AWAITING_DEPOSIT', 'PENDING_PARTNER', 'ESCALATED', 'CONFIRMED'];
@@ -82,7 +82,7 @@ export class BookingService {
           holdId: hold.id, startsAt, quantity: body.quantity, totalPriceVnd: hold.totalPriceVnd,
           depositVnd: Math.ceil(hold.totalPriceVnd * 0.2), holdExpiresAt: new Date(hold.expiresAt),
           category: hold.category, cancellationPolicy: hold.cancellationPolicy,
-          listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn,
+          listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn, offeringTitleVi: hold.offeringTitleVi, offeringTitleEn: hold.offeringTitleEn,
         } });
         await tx.bookingAudit.create({ data: { bookingId: booking.id, actorId: customerId, action: 'CREATE_INSTANT', toStatus: booking.status } });
         await tx.outboxEvent.create({ data: { aggregateId: booking.id, type: 'booking.created', payload: { bookingId: booking.id, customerId } } });
@@ -129,7 +129,7 @@ export class BookingService {
         const booking = await tx.booking.create({ data: {
           customerId, idempotencyKey, requestHash, kind: 'REQUEST', status: 'PENDING_PARTNER', offeringId: input.offeringId,
           holdId: hold.id, holdExpiresAt, startsAt: input.startsAt, quantity: input.quantity, totalPriceVnd: hold.totalPriceVnd,
-          category: hold.category, cancellationPolicy: hold.cancellationPolicy, listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn,
+          category: hold.category, cancellationPolicy: hold.cancellationPolicy, listingId: hold.listingId, titleVi: hold.titleVi, titleEn: hold.titleEn, offeringTitleVi: hold.offeringTitleVi, offeringTitleEn: hold.offeringTitleEn,
           contactName: input.contactName, contactPhone: input.contactPhone, note: input.note,
           partnerDeadline: new Date(Date.now() + HOUR), adminDeadline: holdExpiresAt,
         } });

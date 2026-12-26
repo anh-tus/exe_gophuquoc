@@ -48,6 +48,8 @@ model Booking {
   listingId       String?
   titleVi         String?
   titleEn         String?
+  offeringTitleVi String?
+  offeringTitleEn String?
   // Personal data: never copy into audit, outbox or logs.
   contactName     String?
   contactPhone    String?

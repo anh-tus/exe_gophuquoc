@@ -18,8 +18,47 @@
       ],
       "capacity": 20,
       "maxGuests": 10,
-      "durationMinutes": 240
-    }
+      "durationMinutes": 240,
+      "includesVi": [
+        "Áo phao",
+        "Nước uống",
+        "Kính lặn và ống thở"
+      ],
+      "includesEn": [
+        "Life jacket",
+        "Drinking water",
+        "Mask and snorkel"
+      ]
+    },
+    "meetingPointVi": "Quầy đón khách mẫu tại cảng An Thới, có mặt trước 15 phút",
+    "meetingPointEn": "Sample check-in desk at An Thoi port, arrive 15 minutes early",
+    "minAge": 5,
+    "extraOfferings": [
+      {
+        "key": "lunch",
+        "titleVi": "Gói kèm bữa trưa",
+        "titleEn": "With lunch",
+        "unitPriceVnd": 590000,
+        "hours": [
+          "08:00"
+        ],
+        "capacity": 20,
+        "maxGuests": 10,
+        "durationMinutes": 360,
+        "includesVi": [
+          "Áo phao",
+          "Nước uống",
+          "Kính lặn và ống thở",
+          "Bữa trưa"
+        ],
+        "includesEn": [
+          "Life jacket",
+          "Drinking water",
+          "Mask and snorkel",
+          "Lunch"
+        ]
+      }
+    ]
   },
   {
     "id": "xe-san-bay",
@@ -41,7 +80,10 @@
       ],
       "capacity": 5,
       "maxGuests": 3
-    }
+    },
+    "meetingPointVi": "Cửa đến ga quốc nội, điểm đón mẫu",
+    "meetingPointEn": "Domestic arrivals exit, sample pickup point",
+    "minAge": 0
   },
   {
     "id": "bien-bai-sao",
@@ -63,7 +105,10 @@
       "capacity": 20,
       "maxGuests": 10,
       "durationMinutes": 240
-    }
+    },
+    "meetingPointVi": "Điểm đón mẫu ở lối xuống Bãi Sao",
+    "meetingPointEn": "Sample pickup point at the Bai Sao beach entrance",
+    "minAge": 0
   },
   {
     "id": "spa-duong-dong",
@@ -86,7 +131,10 @@
       "capacity": 4,
       "maxGuests": 4,
       "durationMinutes": 75
-    }
+    },
+    "meetingPointVi": "Quầy lễ tân mẫu tại Dương Đông",
+    "meetingPointEn": "Sample reception desk in Duong Dong",
+    "minAge": 16
   },
   {
     "id": "luu-tru-bai-truong",
@@ -249,7 +297,17 @@
         "18:00"
       ],
       "capacity": 5,
-      "maxGuests": 3
+      "maxGuests": 3,
+      "includesVi": [
+        "2 nón bảo hiểm",
+        "Áo mưa",
+        "Bản đồ đường sá"
+      ],
+      "includesEn": [
+        "2 helmets",
+        "Raincoats",
+        "Road map"
+      ]
     }
   },
   {
@@ -262,7 +320,7 @@
     "area": "An Thới",
     "latitude": 10.021,
     "longitude": 104.012,
-    "imageUrl": "/services/tour-cano.jpg",
+    "imageUrl": "/services/sea-cable-car.webp",
     "offering": {
       "unitPriceVnd": 650000,
       "hours": [
@@ -305,7 +363,7 @@
     "area": "An Thới",
     "latitude": 10.027,
     "longitude": 104.017,
-    "imageUrl": "/services/tour-cano.jpg",
+    "imageUrl": "/services/night-squid-boat.webp",
     "offering": {
       "unitPriceVnd": 350000,
       "hours": [
@@ -313,7 +371,43 @@
       ],
       "capacity": 20,
       "maxGuests": 10,
-      "durationMinutes": 240
-    }
+      "durationMinutes": 240,
+      "includesVi": [
+        "Áo phao",
+        "Cần câu và mồi",
+        "Cháo mực"
+      ],
+      "includesEn": [
+        "Life jacket",
+        "Fishing rod and bait",
+        "Squid porridge"
+      ]
+    },
+    "meetingPointVi": "Cầu tàu mẫu tại cảng An Thới, có mặt trước 20 phút",
+    "meetingPointEn": "Sample pier at An Thoi port, arrive 20 minutes early",
+    "minAge": 6,
+    "extraOfferings": [
+      {
+        "key": "saver",
+        "titleVi": "Gói tiết kiệm",
+        "titleEn": "Saver",
+        "unitPriceVnd": 290000,
+        "hours": [
+          "17:30"
+        ],
+        "capacity": 10,
+        "maxGuests": 6,
+        "durationMinutes": 240,
+        "cancellation": "NON_REFUNDABLE",
+        "includesVi": [
+          "Áo phao",
+          "Cần câu và mồi"
+        ],
+        "includesEn": [
+          "Life jacket",
+          "Fishing rod and bait"
+        ]
+      }
+    ]
   }
 ]
