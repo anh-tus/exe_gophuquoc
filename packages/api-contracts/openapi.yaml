@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.5.0
+  version: 0.6.0
   description: Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
 servers:
   - url: https://api.example.invalid/v1
@@ -253,6 +253,7 @@ paths:
             schema:
               allOf:
                 - { type: object, required: [category, titleVi, titleEn, area] }
+                - { $ref: '#/components/schemas/ListingInfo' }
                 - { $ref: '#/components/schemas/VisitDetails' }
       responses:
         '201': { description: Draft listing }
@@ -266,9 +267,14 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/VisitDetails' }
+            schema:
+              allOf:
+                - { type: object, properties: { status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] } } }
+                - { $ref: '#/components/schemas/ListingInfo' }
+                - { $ref: '#/components/schemas/VisitDetails' }
       responses:
         '200': { description: Updated listing }
+        '400': { description: Empty name or area, a photo that is not https, or only one coordinate }
   /admin/listings/{id}/offerings:
     post:
       security: [{ bearerAuth: [] }, { adminKey: [] }]
@@ -315,6 +321,32 @@ paths:
       responses:
         '201': { description: Slot }
         '409': { description: Existing reservations exceed the new capacity }
+  /admin/offerings/{id}/schedule:
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Open many slots at once; times that already exist are left unchanged
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to, weekdays, times, capacity]
+              properties:
+                from: { type: string, format: date, description: First day in Phu Quoc time }
+                to: { type: string, format: date, description: 'Last day, included; at most 92 days' }
+                weekdays: { type: array, minItems: 1, items: { type: integer, minimum: 0, maximum: 6 }, description: 0 is Sunday }
+                times: { type: array, minItems: 1, items: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' } }
+                capacity: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: How many slots were created and how many already existed; at most 500 per request
+          content:
+            application/json:
+              schema: { type: object, required: [created, existing], properties: { created: { type: integer }, existing: { type: integer } } }
+        '400': { description: 'Invalid schedule, or no future times in it' }
   /payment/sepay-sandbox-ipn:
     post:
       summary: SEPay sandbox callback; requires the shared callback secret
@@ -336,6 +368,19 @@ components:
     BookingStatus:
       type: string
       enum: [AWAITING_DEPOSIT, PAYMENT_SUBMITTED, CONFIRMED, EXPIRED, PENDING_PARTNER, ESCALATED, CANCELLED, SERVICE_DELIVERED, COMPLETED]
+    ListingInfo:
+      type: object
+      description: Fields left out stay as they are.
+      properties:
+        titleVi: { type: string }
+        titleEn: { type: string }
+        descriptionVi: { type: string }
+        descriptionEn: { type: string }
+        area: { type: string }
+        partnerRef: { type: string }
+        imageUrl: { type: [string, 'null'], description: 'An https address or a path on the website; null or empty clears it' }
+        latitude: { type: [number, 'null'], description: Sent together with longitude }
+        longitude: { type: [number, 'null'] }
     VisitDetails:
       type: object
       description: >

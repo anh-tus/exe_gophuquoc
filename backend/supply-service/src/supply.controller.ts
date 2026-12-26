@@ -71,4 +71,10 @@ export class SupplyController {
     await requireAdmin(key, authorization);
     return this.supply.upsertSlot(id, input);
   }
+
+  @Post('admin/offerings/:id/schedule')
+  async scheduleSlots(@Headers('x-admin-key') key: string | undefined, @Headers('authorization') authorization: string | undefined, @Param('id') id: string, @Body() input: unknown) {
+    await requireAdmin(key, authorization);
+    return this.supply.scheduleSlots(id, input);
+  }
 }

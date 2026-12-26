@@ -51,3 +51,31 @@ test('a price change does not alter an existing hold', options, async () => {
   assert.equal((await supply.transitionHold(id, 'confirm')).unitPriceVnd, 1000);
   await assert.rejects(supply.updateOffering(offering.id, { unitPriceVnd: -1 }));
 });
+
+test('a schedule adds only missing times and leaves existing ones alone', options, async () => {
+  const { offering, hold, remaining } = await slot(3);
+  await hold(2);
+  const taken = (await db.inventorySlot.findFirstOrThrow({ where: { offeringId: offering.id } })).dateTime;
+  const local = new Date(taken.getTime() + 7 * 3_600_000).toISOString();
+  const [from, time] = [local.slice(0, 10), local.slice(11, 16)];
+  // The existing slot has seconds, so give it a whole-minute twin to collide with.
+  await supply.upsertSlot(offering.id, { dateTime: `${from}T${time}:00+07:00`, capacity: 2, blocked: true });
+  const to = new Date(taken.getTime() + 7 * 3_600_000 + 2 * 86_400_000).toISOString().slice(0, 10);
+  const schedule = { from, to, weekdays: [0, 1, 2, 3, 4, 5, 6], times: [time], capacity: 1 };
+  assert.deepEqual(await supply.scheduleSlots(offering.id, schedule), { created: 2, existing: 1 });
+  assert.deepEqual(await supply.scheduleSlots(offering.id, schedule), { created: 0, existing: 3 });
+  const kept = await db.inventorySlot.findFirstOrThrow({ where: { offeringId: offering.id, dateTime: new Date(`${from}T${time}:00+07:00`) } });
+  assert.deepEqual([kept.capacity, kept.blocked], [2, true]);
+  assert.equal(await remaining(), 1);
+  await assert.rejects(supply.scheduleSlots(offering.id, { ...schedule, capacity: 4 }));
+  await assert.rejects(supply.scheduleSlots('missing', schedule));
+});
+
+test('editing a listing keeps required text and can clear photo and position', options, async () => {
+  const { id } = await supply.createListing({ category: 'TOUR', titleVi: 'T', titleEn: 'T', area: 'A', imageUrl: 'https://example.com/a.jpg', latitude: 10.2, longitude: 103.9 });
+  const changed = await supply.updateListing(id, { titleVi: ' Tên mới ', descriptionEn: '', imageUrl: null, latitude: null, longitude: null });
+  assert.deepEqual([changed.titleVi, changed.titleEn, changed.descriptionEn, changed.imageUrl, changed.latitude, changed.longitude], ['Tên mới', 'T', '', null, null, null]);
+  await assert.rejects(supply.updateListing(id, { titleEn: '  ' }));
+  await assert.rejects(supply.updateListing(id, { latitude: 10.2 }));
+  await assert.rejects(supply.updateListing(id, { latitude: 103.9, longitude: 10.2 }));
+});

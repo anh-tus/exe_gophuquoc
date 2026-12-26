@@ -51,6 +51,8 @@ Hợp đồng `0.4.0` (2026-12-26) thêm `meetingPointVi`, `meetingPointEn`, `mi
 
 Hợp đồng `0.5.0` (2026-12-26) thêm `offeringTitleVi`, `offeringTitleEn` vào đơn: tên gói tại lúc đặt. Đơn cũ và yêu cầu hỗ trợ trả `null`, client bỏ qua dòng này.
 
+Hợp đồng `0.6.0` (2026-12-26) thêm `POST /admin/offerings/{id}/schedule` để mở nhiều giờ cùng lúc. Khi tạo hoặc sửa dịch vụ, API nay từ chối ảnh không phải `https` và tọa độ chỉ có một số; khi sửa, từ chối thêm tên hoặc khu vực để trống. Chỉ client quản trị bị ảnh hưởng. Trang chi tiết trả tối đa 500 giờ sắp tới mỗi gói thay vì 120.
+
 ## Giới hạn đã chấp nhận
 
 - Mỗi booking ứng với một slot; lưu trú nhiều đêm phải đặt từng đêm.

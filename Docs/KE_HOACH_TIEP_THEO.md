@@ -11,7 +11,7 @@ Còn thiếu để có 10 đơn thật (mục tiêu pilot):
 1. Nhánh `Dương` chưa được gộp vào nhánh chung, CI chưa chạy lần nào trên GitHub.
 2. Web chưa chạy trên internet, chưa đăng nhập bằng Google thật.
 3. Không ai được báo khi có đơn mới, trong khi hạn trả lời là 60 phút.
-4. Chưa có đối tác thật. Trang quản trị chưa nhập được ảnh, tọa độ và chưa sửa được tên, mô tả sau khi tạo.
+4. Chưa có đối tác thật. Trang quản trị đã nhập đủ thông tin, ảnh bằng đường dẫn, vị trí và lịch nhiều ngày.
 5. Khách chưa gửi được đánh giá trên web.
 6. Trợ lý AI và lịch trình vẫn đọc danh mục mẫu, có cả tên khách sạn thật kèm giá chưa xác minh.
 
@@ -89,10 +89,10 @@ Chi tiết: [`superpowers/plans/2026-12-26-nen-chung.md`](./superpowers/plans/20
 - Phỏng vấn nhà cung cấp, chốt 5 đối tác. Với mỗi dịch vụ, hỏi đủ: giá, giờ, số chỗ, điểm hẹn, giới hạn tuổi, những gì đã gồm, chính sách hủy, ảnh được phép dùng, người liên hệ xác nhận đơn.
 
 **3.2 Trang quản trị nhập đủ dữ liệu thật**
-- Sửa được tên, mô tả, khu vực sau khi tạo. API đã hỗ trợ, form chưa có.
-- Nhập tọa độ và ảnh. Ảnh cần chỗ lưu trữ: đề xuất Cloudflare R2 vì `PROJECT_PLAN.md` đã chọn cho KYC, dùng bucket riêng cho ảnh công khai; ghi vào ADR.
-- Khách tìm không dấu vẫn ra dịch vụ đúng.
-- Tạo lịch theo khoảng ngày thay vì từng giờ một, vì 20 dịch vụ × 30 ngày không nhập tay nổi.
+- [x] Sửa tên, mô tả, khu vực; nhập tọa độ từ Google Maps; ảnh bằng đường dẫn `https`. 2026-12-26.
+- [x] Tạo lịch theo khoảng ngày, thứ trong tuần và nhiều giờ. 2026-12-26.
+- [ ] Tải ảnh lên trực tiếp. Cần chỗ lưu trữ: đề xuất Cloudflare R2 vì `PROJECT_PLAN.md` đã chọn cho KYC, dùng bucket riêng cho ảnh công khai; ghi vào ADR.
+- [ ] Khách tìm không dấu vẫn ra dịch vụ đúng.
 
 **3.3 Điều kiện đăng bán**
 - Supply từ chối `PUBLISHED` khi thiếu tên hoặc mô tả ở một trong hai ngôn ngữ, hoặc chưa có gói đang mở bán. Đây là tiêu chí nghiệm thu trong `PROJECT_PLAN.md` nhưng API chưa kiểm tra.

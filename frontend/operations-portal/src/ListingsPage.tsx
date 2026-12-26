@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, App, Button, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import {
-  CATEGORY_LABELS, createListing, createOffering, errorText, formatDateTime, formatVnd, listListings, saveSlot, updateListing, updateOffering,
+  CATEGORY_LABELS, createListing, createOffering, createSchedule, errorText, formatDateTime, formatVnd, listListings, saveSlot, updateListing, updateOffering,
   type Category, type Listing, type ListingStatus, type Offering, type Slot,
 } from './api';
-import { CANCELLATION, OfferingFields, TermsFields, toTerms, toVisit, VisitFields, type ListingForm, type OfferingForm, type TermsForm, type VisitForm } from './ListingFields';
+import { CANCELLATION, fromListing, InfoFields, OfferingFields, TermsFields, toInfo, toTerms, type InfoForm, type ListingForm, type OfferingForm, type TermsForm } from './ListingFields';
+import ScheduleModal from './ScheduleModal';
 import type { Run } from './session';
 
-type Act = (action: (token: string) => Promise<unknown>, done: string) => Promise<boolean>;
+type Act = <T>(action: (token: string) => Promise<T>, done: string | ((result: T) => string)) => Promise<boolean>;
 const STATUS: Record<ListingStatus, string> = { DRAFT: 'Nháp', PUBLISHED: 'Đang bán', ARCHIVED: 'Ngừng bán' };
 const required = [{ required: true, whitespace: true, message: 'Bắt buộc' }];
 
@@ -15,13 +16,25 @@ function SlotTable({ offering, act }: { offering: Offering; act: Act }) {
   const [when, setWhen] = useState('');
   const [capacity, setCapacity] = useState<number | null>(offering.capacity);
   const save = (slot: Pick<Slot, 'dateTime' | 'capacity' | 'blocked'>) => act((token) => saveSlot(token, offering.id, slot), 'Đã lưu lịch');
+  const [scheduling, setScheduling] = useState(false);
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
+      <Button onClick={() => setScheduling(true)}>Tạo lịch nhiều ngày</Button>
+      {scheduling && (
+        <ScheduleModal
+          offering={offering}
+          onClose={() => setScheduling(false)}
+          onSave={(schedule) => act(
+            (token) => createSchedule(token, offering.id, schedule),
+            ({ created, existing }) => `Đã thêm ${created} giờ${existing ? `, giữ nguyên ${existing} giờ đã có` : ''}`,
+          )}
+        />
+      )}
       <Space wrap>
         {/* The value has no zone; the partner always means Phu Quoc time. */}
         <Input aria-label="Ngày giờ mới (giờ Phú Quốc)" type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} />
         <InputNumber aria-label="Số chỗ" min={0} max={offering.capacity} precision={0} value={capacity} onChange={setCapacity} />
-        <Button disabled={!when || capacity === null} onClick={() => save({ dateTime: `${when}:00+07:00`, capacity: capacity ?? 0, blocked: false })}>Thêm lịch</Button>
+        <Button disabled={!when || capacity === null} onClick={() => save({ dateTime: `${when}:00+07:00`, capacity: capacity ?? 0, blocked: false })}>Thêm một giờ</Button>
       </Space>
       <Table<Slot>
         size="small"
@@ -70,7 +83,7 @@ export default function ListingsPage({ run }: { run: Run }) {
   const [detailing, setDetailing] = useState<Offering | null>(null);
   const [listingForm] = Form.useForm<ListingForm>();
   const [offeringForm] = Form.useForm<{ offering: OfferingForm }>();
-  const [visitForm] = Form.useForm<VisitForm>();
+  const [visitForm] = Form.useForm<InfoForm>();
   const [termsForm] = Form.useForm<TermsForm>();
 
   const load = useCallback(async () => {
@@ -90,8 +103,8 @@ export default function ListingsPage({ run }: { run: Run }) {
   const act: Act = async (action, done) => {
     let ok = true;
     try {
-      await run(action);
-      message.success(done);
+      const result = await run(action);
+      message.success(typeof done === 'string' ? done : done(result));
     } catch (failure) {
       ok = false;
       message.error(errorText(failure));
@@ -144,7 +157,7 @@ export default function ListingsPage({ run }: { run: Run }) {
       />
 
       <Drawer open={Boolean(open)} width={640} title={open?.titleVi} onClose={() => setOpenId(null)} extra={<Space><Button onClick={() => open && setVisiting(open)}>Sửa thông tin</Button><Button onClick={() => open && setOfferingFor(open)}>Thêm gói</Button></Space>}>
-        {open && <p className="muted">Điểm hẹn: {open.meetingPointVi ?? 'chưa có'}. Độ tuổi: {open.minAge === null ? 'chưa có' : open.minAge === 0 ? 'mọi lứa tuổi' : `từ ${open.minAge} tuổi`}.</p>}
+        {open && <p className="muted">Ảnh: {open.imageUrl ? 'có' : 'chưa có'}. Tọa độ: {open.latitude === null ? 'chưa có' : 'có'}. Điểm hẹn: {open.meetingPointVi ?? 'chưa có'}. Độ tuổi: {open.minAge === null ? 'chưa có' : open.minAge === 0 ? 'mọi lứa tuổi' : `từ ${open.minAge} tuổi`}.</p>}
         {!open?.offerings.length && <p>Chưa có gói nào. Thêm một gói để bắt đầu nhận đơn.</p>}
         {open?.offerings.map((offering) => (
           <section key={offering.id} className="offering">
@@ -182,10 +195,10 @@ export default function ListingsPage({ run }: { run: Run }) {
       <Modal open={Boolean(visiting)} title={`Thông tin: ${visiting?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setVisiting(null)}
         onOk={async () => {
           const values = await visitForm.validateFields().catch(() => null);
-          if (values && visiting && await act((token) => updateListing(token, visiting.id, toVisit(values)), 'Đã lưu thông tin')) setVisiting(null);
+          if (values && visiting && await act((token) => updateListing(token, visiting.id, toInfo(values)), 'Đã lưu thông tin')) setVisiting(null);
         }}
       >
-        {visiting && <Form key={visiting.id} form={visitForm} layout="vertical" preserve={false} initialValues={visiting}><VisitFields /></Form>}
+        {visiting && <Form key={visiting.id} form={visitForm} layout="vertical" preserve={false} initialValues={fromListing(visiting)}><InfoFields /></Form>}
       </Modal>
 
       <Modal open={Boolean(detailing)} title={`Điều kiện: ${detailing?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setDetailing(null)}
@@ -208,23 +221,17 @@ export default function ListingsPage({ run }: { run: Run }) {
           if (!values) return;
           const { offering, ...listing } = values;
           const saved = await act(async (token) => {
-            const { id } = await createListing(token, { ...listing, ...toVisit(listing) });
+            const { id } = await createListing(token, { category: listing.category, ...toInfo(listing) });
             await createOffering(token, id, { ...offering, ...toTerms(offering) });
           }, 'Đã lưu nháp. Thêm lịch rồi chuyển sang “Đang bán”.');
           if (saved) setCreating(false);
         }}
       >
-        <Form form={listingForm} layout="vertical" preserve={false} initialValues={{ category: 'TOUR', descriptionVi: '', descriptionEn: '', partnerRef: '', offering: { titleVi: 'Gói tiêu chuẩn', titleEn: 'Standard', minGuests: 1, maxGuests: 1, cancellation: 'FLEXIBLE' } }}>
+        <Form form={listingForm} layout="vertical" preserve={false} initialValues={{ category: 'TOUR', offering: { titleVi: 'Gói tiêu chuẩn', titleEn: 'Standard', minGuests: 1, maxGuests: 1, cancellation: 'FLEXIBLE' } }}>
           <Form.Item name="category" label="Danh mục" rules={required}>
             <Select options={(Object.keys(CATEGORY_LABELS) as Category[]).map((value) => ({ value, label: CATEGORY_LABELS[value] }))} />
           </Form.Item>
-          <Form.Item name="titleVi" label="Tên (Việt)" rules={required}><Input maxLength={160} /></Form.Item>
-          <Form.Item name="titleEn" label="Tên (Anh)" rules={required}><Input maxLength={160} /></Form.Item>
-          <Form.Item name="area" label="Khu vực" rules={required}><Input maxLength={80} /></Form.Item>
-          <Form.Item name="descriptionVi" label="Mô tả (Việt)"><Input.TextArea rows={2} /></Form.Item>
-          <Form.Item name="descriptionEn" label="Mô tả (Anh)"><Input.TextArea rows={2} /></Form.Item>
-          <VisitFields />
-          <Form.Item name="partnerRef" label="Mã đối tác"><Input maxLength={80} /></Form.Item>
+          <InfoFields />
           <OfferingFields />
         </Form>
       </Modal>

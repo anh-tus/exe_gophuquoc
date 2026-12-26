@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { HoldStatus, ListingStatus, Prisma, ServiceCategory } from '../generated/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from './prisma.service';
+import { slotTimes } from './schedule';
 
 export interface HoldInput {
   offeringId: string;
@@ -58,7 +59,7 @@ export class SupplyService {
   }
 
   async listing(id: string) {
-    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 120, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
+    const item = await this.db.listing.findFirst({ where: { id, status: 'PUBLISHED' }, include: { offerings: { where: { active: true }, orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() }, blocked: false }, take: 500, orderBy: { dateTime: 'asc' }, select: { id: true, dateTime: true, capacity: true } } } } } });
     if (!item) throw new NotFoundException('Listing not found');
     const slotIds = item.offerings.flatMap(offering => offering.slots.map(slot => slot.id));
     const used = await this.db.inventoryHold.groupBy({ by: ['slotId'], where: { slotId: { in: slotIds }, ...consumesInventory() }, _sum: { quantity: true } });
@@ -68,7 +69,7 @@ export class SupplyService {
 
   /** Every status, newest first, with upcoming slots: the operations view. */
   async adminListings() {
-    return this.db.listing.findMany({ take: 200, orderBy: { updatedAt: 'desc' }, include: { offerings: { orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() } }, take: 60, orderBy: { dateTime: 'asc' } } } } } });
+    return this.db.listing.findMany({ take: 200, orderBy: { updatedAt: 'desc' }, include: { offerings: { orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() } }, take: 500, orderBy: { dateTime: 'asc' } } } } } });
   }
 
   async createHold(input: HoldInput) {
@@ -139,16 +140,21 @@ export class SupplyService {
 
   async createListing(data: any) {
     if (!data || !Object.values(ServiceCategory).includes(data.category) || typeof data.titleVi !== 'string' || typeof data.titleEn !== 'string' || typeof data.area !== 'string') throw new BadRequestException('Invalid listing');
-    return this.db.listing.create({ data: { category: data.category, titleVi: data.titleVi, titleEn: data.titleEn, descriptionVi: data.descriptionVi ?? '', descriptionEn: data.descriptionEn ?? '', area: data.area, latitude: finiteOptional(data.latitude), longitude: finiteOptional(data.longitude), imageUrl: data.imageUrl ?? null, partnerRef: data.partnerRef ?? null, ...visitDetails(data) } });
+    return this.db.listing.create({ data: { category: data.category, titleVi: data.titleVi, titleEn: data.titleEn, descriptionVi: data.descriptionVi ?? '', descriptionEn: data.descriptionEn ?? '', area: data.area, ...position(data), imageUrl: listingImage(data.imageUrl), partnerRef: data.partnerRef ?? null, ...visitDetails(data) } });
   }
 
   async updateListing(id: string, data: any) {
     const found = await this.db.listing.findUnique({ where: { id } });
     if (!found) throw new NotFoundException('Listing not found');
     const allowed: Record<string, unknown> = visitDetails(data);
-    for (const field of ['titleVi', 'titleEn', 'descriptionVi', 'descriptionEn', 'area', 'imageUrl', 'partnerRef']) if (typeof data?.[field] === 'string') allowed[field] = data[field];
-    if (data?.latitude !== undefined) allowed.latitude = finiteOptional(data.latitude);
-    if (data?.longitude !== undefined) allowed.longitude = finiteOptional(data.longitude);
+    for (const field of ['titleVi', 'titleEn', 'area']) {
+      if (typeof data?.[field] !== 'string') continue;
+      if (!data[field].trim()) throw new BadRequestException('Names and area cannot be empty');
+      allowed[field] = data[field].trim();
+    }
+    for (const field of ['descriptionVi', 'descriptionEn', 'partnerRef']) if (typeof data?.[field] === 'string') allowed[field] = data[field];
+    if (data?.imageUrl !== undefined) allowed.imageUrl = listingImage(data.imageUrl);
+    if (data?.latitude !== undefined || data?.longitude !== undefined) Object.assign(allowed, position(data));
     if (data?.status === 'PUBLISHED') { allowed.status = 'PUBLISHED'; allowed.publishedAt = new Date(); }
     if (data?.status === 'DRAFT' || data?.status === 'ARCHIVED') allowed.status = data.status;
     return this.db.listing.update({ where: { id }, data: allowed });
@@ -197,6 +203,17 @@ export class SupplyService {
       return tx.inventorySlot.upsert({ where: { offeringId_dateTime: { offeringId, dateTime } }, create: { offeringId, dateTime, capacity, blocked: data.blocked ?? false }, update: { capacity, blocked: data.blocked ?? false } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
+
+  /** Opens many times at once. Times that already exist keep their capacity, holds and blocked state. */
+  async scheduleSlots(offeringId: string, data: unknown): Promise<{ created: number; existing: number }> {
+    const times = slotTimes(data);
+    const capacity = positiveInt((data as { capacity?: unknown }).capacity);
+    const offering = await this.db.offering.findUnique({ where: { id: offeringId } });
+    if (!offering) throw new NotFoundException('Offering not found');
+    if (capacity > offering.capacity) throw new BadRequestException('Slot capacity exceeds offering capacity');
+    const { count } = await this.db.inventorySlot.createMany({ data: times.map((dateTime) => ({ offeringId, dateTime, capacity })), skipDuplicates: true });
+    return { created: count, existing: times.length - count };
+  }
 }
 
 function parseOptionalInt(value?: string): number | undefined {
@@ -243,10 +260,18 @@ export function offeringTerms(data: any): { durationMinutes?: number | null; inc
   }
   return terms;
 }
-function finiteOptional(value: unknown): number | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new BadRequestException('Invalid coordinate');
-  return value;
+/** Both coordinates, or neither. */
+function position({ latitude = null, longitude = null }: { latitude?: unknown; longitude?: unknown }): { latitude: number | null; longitude: number | null } {
+  if (latitude === null && longitude === null) return { latitude: null, longitude: null };
+  if (typeof latitude !== 'number' || typeof longitude !== 'number' || !(Math.abs(latitude) <= 90) || !(Math.abs(longitude) <= 180)) throw new BadRequestException('Invalid coordinate');
+  return { latitude, longitude };
+}
+/** A photo on the website (`/services/...`) or an https address. Empty clears it. */
+export function listingImage(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  const url = typeof value === 'string' ? value.trim() : '';
+  if (url.length > 1000 || !/^(\/[^/\s]\S*|https:\/\/\S+)$/.test(url) || !URL.canParse(url, 'https://gopu.vn')) throw new BadRequestException('Photo must be an https address');
+  return url;
 }
 const holdListing = { slot: { include: { offering: { include: { listing: { select: { id: true, titleVi: true, titleEn: true } } } } } } } satisfies Prisma.InventoryHoldInclude;
 
