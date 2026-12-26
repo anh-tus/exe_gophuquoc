@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
 const url = process.env.SUPPLY_TEST_DATABASE_URL;
+if (process.env.CI && !url) throw new Error('SUPPLY_TEST_DATABASE_URL must be set in CI');
 const options = { skip: url ? false : 'SUPPLY_TEST_DATABASE_URL is not set' };
 let db; let supply;
 if (url) {

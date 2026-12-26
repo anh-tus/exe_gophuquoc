@@ -6,6 +6,10 @@ node_modules/
 firebase-debug.log
 .next/
 .next-dev/
+.next-dev-backup-*/
+**/.claude/memory/
+**/.claude/sessions/
+**/.claude/state/
 dist/
 coverage/
 *.log

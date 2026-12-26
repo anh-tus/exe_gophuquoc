@@ -32,11 +32,13 @@ Khoảng trống đã rà soát: `Docs/BACKLOG.md`. Quyết định về trợ l
 
 - Thay đổi API phải cập nhật OpenAPI và ghi chú tương thích client. Nếu endpoint đang chạy mà chưa có trong `openapi.yaml`, bổ sung cùng PR.
 - Thay đổi schema phải nằm trong service sở hữu dữ liệu, kèm migration trong `backend/<service>/prisma/migrations`.
-- Trước khi bàn giao, chạy trong phạm vi đã sửa:
+- Trước khi bàn giao, chạy trong phạm vi đã sửa (CI chạy lại tất cả cho mỗi PR):
+  - `pnpm lint`
   - `pnpm typecheck`
   - `pnpm --filter <package> build`
   - `pnpm --filter <package> test` (supply/booking có `pretest: pnpm build`)
-  - `pnpm prisma:validate` nếu chạm schema
-  - Lint/format **chưa có cấu hình** — nêu rõ trong mô tả PR rằng bước này chưa chạy được, đừng giả định nó đã chạy.
+  - `pnpm prisma:validate` nếu chạm schema (cần ba biến `*_DATABASE_URL`)
+  - Code cũ **chưa được format**: không chạy `pnpm format` trong PR tính năng, và đừng ghi là đã kiểm tra format.
+  - Nếu test cần database bị bỏ qua ở máy bạn, nêu rõ trong mô tả PR.
 - Tài liệu sản phẩm và quyết định nằm trong `PROJECT_PLAN.md` hoặc ADR; cập nhật khi quyết định nền tảng thay đổi.
 - Chuỗi hiển thị mới cho trợ lý AI, toast, header đặt trong `frontend/public-web/lib/i18n.ts`, không thêm ternary ngôn ngữ rải rác.

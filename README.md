@@ -19,7 +19,7 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 | `frontend/zalo-mini` | **Shell** | Chỉ `main.tsx` + CSS, chưa có màn hình |
 | `frontend/operations-portal` | **Đã có** | Đăng nhập admin, xử lý đơn, quản lý dịch vụ, giá và lịch. Chưa có tài khoản riêng cho đối tác |
 | Thanh toán production | **Chưa bật** | Legal gate chưa xong; SEPay chỉ chạy sandbox, `PAYMENT_PRIVATE_STORAGE_URL` trống thì endpoint fail closed |
-| CI, lint, format | **Chưa có** | Không `.github/`, không ESLint/Prettier. Xem `Docs/BACKLOG.md` |
+| CI, lint, format | **Có file, chưa chạy trên GitHub** | `.github/workflows/ci.yml` chạy cho mọi PR; ESLint và Prettier cấu hình ở gốc repo. Chưa format toàn bộ code |
 | Gửi outbox, thông báo, weather risk, partner portal | **Chưa có** | Xem `Docs/BACKLOG.md` |
 
 Các khoảng trống P0/P1 đã rà soát được ghi ở [`Docs/BACKLOG.md`](./Docs/BACKLOG.md) kèm thứ tự ưu tiên.
@@ -119,22 +119,26 @@ pnpm --filter @pqlc/supply-service exec prisma migrate dev --schema prisma/schem
 pnpm --filter @pqlc/booking-service exec prisma migrate dev --schema prisma/schema.prisma
 ```
 
-Không chạy migration production từ máy phát triển. Kiểm tra schema không cần kết nối DB: `pnpm prisma:validate`.
+Không chạy migration production từ máy phát triển. Kiểm tra schema bằng `pnpm prisma:validate`: không kết nối DB, nhưng cần đặt ba biến `*_DATABASE_URL`.
 
 ## Kiểm tra trước khi bàn giao
 
 ```powershell
+pnpm lint                     # toàn repo
 pnpm typecheck                # tất cả package
 pnpm build                    # build toàn monorepo
 pnpm prisma:validate          # validate 3 schema
 
+pnpm test                     # tất cả package, hoặc chạy riêng từng package:
 pnpm --filter @pqlc/public-web test
 pnpm --filter @pqlc/identity-service test
 pnpm --filter @pqlc/supply-service test    # có pretest: build trước khi chạy
 pnpm --filter @pqlc/booking-service test   # có pretest: build trước khi chạy
 ```
 
-Backend test chạy trên `dist/` nên cần build trước — các package đã có `pretest` lo việc này. Lint và format **chưa** có cấu hình; nếu bạn thêm ESLint/Prettier, cập nhật luôn mục này và `turbo.json` (task `lint` đã khai báo nhưng chưa package nào implement).
+Backend test chạy trên `dist/` nên cần build trước — các package đã có `pretest` lo việc này. Test giữ chỗ và đặt chỗ cần `SUPPLY_TEST_DATABASE_URL`, `BOOKING_TEST_DATABASE_URL`: ở máy bạn, thiếu biến thì chúng được bỏ qua; trong CI, thiếu biến thì lỗi.
+
+Không chạy `pnpm format` trong PR tính năng: code cũ chưa được format, nên việc đó làm một lần trong PR riêng.
 
 ## Bản đồ tài liệu
 

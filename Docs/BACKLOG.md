@@ -19,8 +19,9 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 
 ## P1 — Chất lượng và an toàn
 
-- [ ] **CI.** `.github/workflows/ci.yml`: `pnpm typecheck`, `pnpm build`, test từng package, `prisma:validate`, OpenAPI diff. Chưa có file nào trong `.github/`.
-- [ ] **ESLint + Prettier.** `turbo.json` đã khai báo task `lint` nhưng không package nào có script `lint`; chạy `pnpm lint` hiện không làm gì.
+- [ ] **CI.** `.github/workflows/ci.yml` đã có (2026-12-26): Prisma, lint, typecheck, build, test với Postgres. Còn lại: chạy lần đầu trên GitHub, bật bảo vệ nhánh, thêm OpenAPI diff.
+- [x] **ESLint.** 2026-12-26, `pnpm lint` ở gốc repo. `no-explicit-any` tạm tắt cho `booking.service.ts` và `supply.service.ts`, bật lại khi có ValidationPipe.
+- [ ] **Format toàn bộ bằng Prettier.** Đã có cấu hình. Chạy `pnpm format` trong một PR riêng sau khi gộp nhánh, rồi thêm `pnpm format:check` vào CI.
 - [ ] **Rate limit AI theo tài khoản/IP.** `app/api/assistant/chat/route.ts` dùng mảng trong bộ nhớ (12 req/phút cho tất cả). Cần 5 req/phút mỗi tài khoản, lưu ngoài process.
 - [ ] **Cost guard cho AI.** Đếm token, trần ngân sách tháng, cảnh báo 70%/90%, circuit breaker về template planner.
 - [ ] **ValidationPipe + exception filter toàn cục.** Hiện mỗi controller tự validate `unknown`; error shape không khớp `ErrorResponse { code, message, correlationId }` trong OpenAPI.
@@ -29,7 +30,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [x] **BookingService dùng PrismaService.** 2026-12-26.
 - [ ] **Validate env lúc khởi động.** Thiếu biến thì fail-fast thay vì trả 503 rải rác lúc runtime.
 - [x] **Test cho phần rủi ro tiền/tồn kho.** 2026-12-26. Test cần database chỉ chạy khi đặt `SUPPLY_TEST_DATABASE_URL` / `BOOKING_TEST_DATABASE_URL`; CI phải đặt hai biến này.
-- [ ] **Xoá `*.spec.ts` chết.** `cancellation.spec.ts`, `sepay.spec.ts` không có jest trong devDependencies và không được runner nào nhặt.
+- [x] **Xoá `*.spec.ts` chết.** 2026-12-26, các trường hợp còn thiếu đã chuyển vào `test/domain.cjs`.
 - [ ] **Pagination.** `listings` dùng `take: 100` cứng, `bookings` trả toàn bộ.
 
 ## P2 — Đã xử lý trong đợt rà soát này
@@ -47,7 +48,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 
 - [x] Viết lại `README.md` theo trạng thái thật (bảng "Đã có / Demo / Chưa có"). 2026-11-02.
 - [x] `Docs/ADR-002-ai-assistant-placement.md`: lý do AI nằm ở Next.js route và điều kiện để chuyển sang Booking Service. 2026-11-02.
-- [ ] Cập nhật `AGENTS.md` khi có lint/CI thật (hiện chỉ nêu lệnh đã tồn tại).
+- [x] Cập nhật `AGENTS.md` khi có lint/CI thật. 2026-12-26.
 - [ ] Bổ sung sơ đồ luồng booking (hold → deposit → confirm) vào `Docs/` bằng PlantUML hoặc Mermaid.
 - [ ] Ghi ADR cho quyết định "một database, ba schema ở local" và "ba database riêng ở production".
 

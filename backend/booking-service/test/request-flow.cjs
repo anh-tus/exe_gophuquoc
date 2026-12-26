@@ -16,6 +16,7 @@ test('slot request needs a future time, quantity and usable contact', () => {
 });
 
 const url = process.env.BOOKING_TEST_DATABASE_URL;
+if (process.env.CI && !url) throw new Error('BOOKING_TEST_DATABASE_URL must be set in CI');
 const options = { skip: url ? false : 'BOOKING_TEST_DATABASE_URL is not set' };
 let db; let bookings; let holds; let supplyDown; const realFetch = global.fetch;
 
