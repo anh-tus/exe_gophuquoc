@@ -10,7 +10,7 @@ export type Area = { name: string; lat: number; lon: number; side: 'left' | 'rig
 export const AREAS: Area[] = [
   { name: 'Dương Đông', lat: 10.214, lon: 103.961, side: 'left', reach: 34, nudge: 0 },
   { name: 'Bãi Trường', lat: 10.163, lon: 103.972, side: 'left', reach: 34, nudge: 14 },
-  { name: 'Bãi Sao', lat: 10.052, lon: 104.036, side: 'right', reach: 26, nudge: -14 },
+  { name: 'Bãi Sao', lat: 10.052, lon: 104.036, side: 'right', reach: 20, nudge: -14 },
   { name: 'Mũi Ông Đội', lat: 10.006, lon: 104.044, side: 'left', reach: 58, nudge: 48 },
   { name: 'An Thới', lat: 10.022, lon: 104.013, side: 'left', reach: 34, nudge: -4 },
 ];

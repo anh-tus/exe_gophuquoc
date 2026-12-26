@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Colours come from the GOPU logo: sea blue, lagoon, hill green and the sun.
+/* Colours come from the GOPU logo: the sun, the sea and dark ink.
    See DESIGN.md before adding a new one. */
 @theme {
   --font-sans: var(--font-body), system-ui, sans-serif;
@@ -120,7 +120,99 @@ dialog {
   }
 }
 
+/* Motion below only changes transform and opacity, so scrolling stays smooth. */
+@media (prefers-reduced-motion: no-preference) {
+  .water-in {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: water-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  /* SVG only: on the HTML labels it would change what `translate: -100%` measures. */
+  svg .place-in {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .place-in {
+    animation: place-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ripple 700ms ease-out forwards;
+  }
+  .swap-in {
+    animation: swap-in 260ms ease-out;
+  }
+
+  /* Tied to the scroll position by the browser itself, without a scroll listener. */
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+    .steps {
+      view-timeline: --steps;
+    }
+    .step-line {
+      transform-origin: top left;
+      animation: draw-line linear both;
+      animation-timeline: --steps;
+      animation-range: cover 12% cover 24%;
+    }
+    li + li > .step-line {
+      animation-range: cover 24% cover 36%;
+    }
+  }
+
+  @keyframes water-in {
+    from {
+      transform: scale(0.88);
+      opacity: 0;
+    }
+  }
+  @keyframes place-in {
+    from {
+      scale: 0.7;
+      opacity: 0;
+    }
+  }
+  @keyframes ripple {
+    to {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+  @keyframes swap-in {
+    from {
+      transform: translateY(0.75rem);
+      opacity: 0;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(-8%);
+    }
+    to {
+      transform: translateY(8%);
+    }
+  }
+  @keyframes draw-line {
+    from {
+      transform: scale(var(--from-x, 1), var(--from-y, 0));
+    }
+  }
+  @media (min-width: 48rem) {
+    .step-line {
+      --from-x: 0;
+      --from-y: 1;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ripple {
+    display: none;
+  }
   *,
   ::before,
   ::after {

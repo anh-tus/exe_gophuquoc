@@ -107,6 +107,7 @@ export default function MyBookings({ lang, onExplore }: { lang: Lang; onExplore:
       {bookings && bookings.length > 0 && (
         <ul className="mt-8 space-y-5">
           {bookings.map((booking) => {
+            const offeringTitle = lang === 'vi' ? booking.offeringTitleVi : booking.offeringTitleEn;
             const closed = CLOSED.includes(booking.status);
             const parts = booking.startsAt ? formatDayParts(booking.startsAt, lang) : null;
             return (
@@ -126,6 +127,7 @@ export default function MyBookings({ lang, onExplore }: { lang: Lang; onExplore:
                     <h2 className="text-lg font-bold leading-snug">{(lang === 'vi' ? booking.titleVi : booking.titleEn) ?? t.bookings.concierge}</h2>
                     <strong className="tabular-nums">{booking.totalPriceVnd !== null && formatVnd(booking.totalPriceVnd)}</strong>
                   </div>
+                  {offeringTitle && <p className="font-semibold">{offeringTitle}</p>}
                   <p className="text-muted">
                     {booking.category && `${t.quantities[booking.category]}: ${booking.quantity}. `}{t.bookings.code}: {booking.id.slice(0, 8).toUpperCase()}
                   </p>

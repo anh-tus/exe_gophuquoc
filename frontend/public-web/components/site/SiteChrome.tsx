@@ -2,10 +2,10 @@ import Image from 'next/image';
 import type { Lang } from '../../app/catalog';
 import { useAuth } from '../../lib/auth';
 import { bookingCopy, siteCopy } from '../../lib/i18n';
+import type { View } from '../../lib/location';
 import Icon, { type IconName } from '../ui/Icon';
 import { useToast } from '../ui/Toast';
 
-export type View = 'home' | 'services' | 'itinerary' | 'requests';
 type Props = { lang: Lang; view: View; onNavigate: (view: View) => void; onLang: (lang: Lang) => void };
 
 const TABS: Array<{ view: View; icon: IconName }> = [
@@ -14,15 +14,6 @@ const TABS: Array<{ view: View; icon: IconName }> = [
   { view: 'itinerary', icon: 'calendar' },
   { view: 'requests', icon: 'ticket' },
 ];
-
-/** The supplied logo has wide white margins; this frame shows only the mark. */
-function LogoMark() {
-  return (
-    <span className="relative block h-11 w-[3.3rem] overflow-hidden rounded-xl bg-white">
-      <Image src="/brand/gopu-logo.png" alt="" width={192} height={192} priority className="absolute left-[-48%] top-[-30%] h-auto w-[182%] max-w-none" />
-    </span>
-  );
-}
 
 export function SiteHeader({ lang, view, onNavigate, onLang }: Props) {
   const t = siteCopy[lang].nav;
@@ -42,9 +33,8 @@ export function SiteHeader({ lang, view, onNavigate, onLang }: Props) {
     <header className={view === 'home' ? 'bg-sea' : 'border-b border-line bg-white'}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">{t.skip}</a>
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
-        <button type="button" onClick={() => onNavigate('home')} aria-label="GOPU" className="flex items-center gap-2.5 rounded-xl">
-          <LogoMark />
-          <span className="heading text-2xl">GOPU</span>
+        <button type="button" onClick={() => onNavigate('home')} aria-label="GOPU" className="flex min-h-11 shrink-0 items-center rounded-xl">
+          <Image src="/brand/gopu-wordmark.svg" alt="" width={317} height={98} priority unoptimized className="h-8 w-auto sm:h-9" />
         </button>
         <nav aria-label={t.main} className="ml-6 hidden gap-1 md:flex">
           {TABS.map((tab) => (
@@ -101,6 +91,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
     <footer className="mt-auto bg-ink pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-white md:pb-0">
       <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-8 sm:px-6 md:flex-row md:items-end md:justify-between">
         <div>
+          <Image src="/brand/gopu-wordmark-on-dark.svg" alt="GOPU" width={317} height={98} unoptimized className="mb-4 h-10 w-auto" />
           <p className="heading text-xl">Go Phu Quoc, Go Paradise!</p>
           <p className="mt-1 max-w-prose text-sm text-sea">{t.about}</p>
         </div>

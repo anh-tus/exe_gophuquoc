@@ -1,52 +1,18 @@
-'use client';
-
-import { useEffect } from 'react';
-
 /**
- * Removes the 'bis_skin_checked' attribute injected by browser extensions
- * (Dark Reader, Grammarly, etc.) that causes React hydration mismatches.
- * Runs after hydration via useEffect so it never affects SSR output.
+ * Development only. Some browser extensions (Bitdefender, for one) add `bis_skin_checked` to every div
+ * before React starts, which React reports as a hydration mismatch. An effect would run after that
+ * comparison, so this is an inline script in <head> that removes the attribute as soon as it appears.
+ * Only this attribute is touched, so real mismatches are still reported.
  */
+const script = `(() => {
+  const name = 'bis_skin_checked';
+  const clean = () => document.querySelectorAll('[' + name + ']').forEach((el) => el.removeAttribute(name));
+  const observer = new MutationObserver(clean);
+  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: [name] });
+  // Hydration is long done by then; leave the extension alone afterwards.
+  addEventListener('load', () => setTimeout(() => observer.disconnect(), 10000));
+})();`;
+
 export default function ExtensionCleaner() {
-  useEffect(() => {
-    // 1. Clean existing
-    document.querySelectorAll('[bis_skin_checked]').forEach((el) => {
-      el.removeAttribute('bis_skin_checked');
-    });
-
-    // 2. Watch for late injections
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((m) => {
-        if (
-          m.type === 'attributes' &&
-          m.attributeName === 'bis_skin_checked'
-        ) {
-          (m.target as Element).removeAttribute('bis_skin_checked');
-        }
-        if (m.type === 'childList') {
-          m.addedNodes.forEach((node) => {
-            if (node.nodeType === 1) {
-              (node as Element)
-                .querySelectorAll?.('[bis_skin_checked]')
-                .forEach((el) => el.removeAttribute('bis_skin_checked'));
-              if ((node as Element).hasAttribute?.('bis_skin_checked')) {
-                (node as Element).removeAttribute('bis_skin_checked');
-              }
-            }
-          });
-        }
-      });
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['bis_skin_checked'],
-      childList: true,
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  return null;
+  return <script dangerouslySetInnerHTML={{ __html: script }} />;
 }

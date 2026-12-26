@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../../app/catalog';
-import { ApiError, fetchListings, lowestPrice, type Listing, type ListingCategory } from '../../lib/api';
+import { ApiError, fetchListings, hasPriceRange, lowestPrice, type Listing, type ListingCategory } from '../../lib/api';
 import { formatVnd, islandDate } from '../../lib/format';
 import { bookingCopy, serviceErrorText, siteCopy } from '../../lib/i18n';
 import { AREAS, inArea } from '../../lib/island';
 import IslandMap from '../island/IslandMap';
 import Icon, { CATEGORY_ICON } from '../ui/Icon';
+import ListingLink from '../ui/ListingLink';
 import Thumb from '../ui/Thumb';
 
 type Props = { lang: Lang; initialQuery: string; onAskAi: (title: string) => void; onSelect: (id: string) => void };
@@ -144,7 +145,7 @@ export default function Catalog({ lang, initialQuery, onAskAi, onSelect }: Props
           )}
           {listings && !shown.length && <p className="py-10 text-lg">{t.catalog.empty}</p>}
 
-          <ul className="divide-y divide-line">
+          <ul key={area} className={`divide-y divide-line ${area ? 'swap-in' : ''}`}>
             {shown.map((item) => {
               const title = lang === 'vi' ? item.titleVi : item.titleEn;
               return (
@@ -155,14 +156,14 @@ export default function Catalog({ lang, initialQuery, onAskAi, onSelect }: Props
                       <Icon name={CATEGORY_ICON[item.category]} size={18} aria-hidden="true" className="shrink-0" />
                       {item.area}
                     </p>
-                    <h2 className="mt-0.5 text-lg font-bold leading-snug">{title}</h2>
+                    <h2 className="mt-0.5 text-lg font-bold leading-snug"><ListingLink id={item.id} lang={lang} view="services" onOpen={onSelect} className="hover:text-deep">{title}</ListingLink></h2>
                     <p className="mt-1 hidden text-muted sm:line-clamp-2">{lang === 'vi' ? item.descriptionVi : item.descriptionEn}</p>
                   </div>
                   <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 sm:col-span-1 sm:col-start-2 sm:self-end">
-                    <p><strong className="text-lg tabular-nums">{formatVnd(lowestPrice(item))}</strong> <span className="text-sm text-muted">{t.units[item.category]}</span></p>
+                    <p>{hasPriceRange(item) && <span className="text-sm text-muted">{t.from} </span>}<strong className="text-lg tabular-nums">{formatVnd(lowestPrice(item))}</strong> <span className="text-sm text-muted">{t.units[item.category]}</span></p>
                     <div className="flex gap-2">
                       <button type="button" className="btn btn-quiet px-4" onClick={() => onAskAi(title)}>{t.catalog.ask}</button>
-                      <button type="button" className="btn btn-primary px-4" onClick={() => onSelect(item.id)}>{t.catalog.view}</button>
+                      <ListingLink id={item.id} lang={lang} view="services" onOpen={onSelect} className="btn btn-primary px-4">{t.catalog.view}</ListingLink>
                     </div>
                   </div>
                 </li>

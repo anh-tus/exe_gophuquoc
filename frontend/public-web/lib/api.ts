@@ -5,15 +5,19 @@ const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_API_URL || 'http://localhost
 
 export type ListingCategory = 'STAY' | 'TOUR' | 'TRANSPORT' | 'SPA' | 'LAUNDRY';
 export type Slot = { id: string; dateTime: string; capacity: number; remaining: number };
-export type Offering = { id: string; titleVi: string; titleEn: string; unitPriceVnd: number; minGuests: number; maxGuests: number; durationMinutes: number | null; cancellation: 'FLEXIBLE' | 'NON_REFUNDABLE' };
+export type Offering = { id: string; titleVi: string; titleEn: string; unitPriceVnd: number; minGuests: number; maxGuests: number; durationMinutes: number | null; cancellation: 'FLEXIBLE' | 'NON_REFUNDABLE'; includesVi: string[]; includesEn: string[] };
 export type Listing = {
   id: string; category: ListingCategory; titleVi: string; titleEn: string; descriptionVi: string; descriptionEn: string;
   area: string; latitude: number | null; longitude: number | null; imageUrl: string | null; partnerRef: string | null; offerings: Offering[];
+  /** Null, like an empty `includes` list, means not known yet: say so, never guess. */
+  meetingPointVi: string | null; meetingPointEn: string | null; minAge: number | null;
 };
 export type ListingDetail = Omit<Listing, 'offerings'> & { offerings: Array<Offering & { slots: Slot[] }> };
 export type BookingStatus = 'AWAITING_DEPOSIT' | 'PAYMENT_SUBMITTED' | 'CONFIRMED' | 'EXPIRED' | 'PENDING_PARTNER' | 'ESCALATED' | 'CANCELLED' | 'SERVICE_DELIVERED' | 'COMPLETED';
 export type Booking = {
   id: string; status: BookingStatus; category: ListingCategory | null; titleVi: string | null; titleEn: string | null; startsAt: string | null;
+  /** Null on concierge requests and on bookings made before the package name was recorded. */
+  offeringTitleVi: string | null; offeringTitleEn: string | null;
   quantity: number; totalPriceVnd: number | null; holdExpiresAt: string | null; cancelReason: string | null; cancelledBy: 'CUSTOMER' | 'ADMIN' | null; createdAt: string;
 };
 export type Profile = { customerId: string; displayName: string | null; preferredLocale: string; role: 'CUSTOMER' | 'ADMIN' };
@@ -21,6 +25,9 @@ export type Session = { accessToken: string; expiresIn: number; customer: Profil
 export type ListingQuery = { category?: ListingCategory; query?: string; area?: string; date?: string; guests?: string; minPriceVnd?: string; maxPriceVnd?: string };
 
 export const lowestPrice = (listing: Listing) => Math.min(...listing.offerings.map((offering) => offering.unitPriceVnd));
+
+/** True when packages differ in price, so one figure is only the starting price. */
+export const hasPriceRange = (listing: Listing) => new Set(listing.offerings.map((offering) => offering.unitPriceVnd)).size > 1;
 
 /** `status` 0 means the service could not be reached at all. */
 export class ApiError extends Error {

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     alternateLocale: ['en_US'],
     title: 'GOPU — Go Phu Quoc, Go Paradise!',
     description: 'Khám phá, đặt và nhận hỗ trợ cho dịch vụ tại Phú Quốc trên một nền tảng duy nhất.',
-    images: [{ url: '/brand/gopu-logo.png', alt: 'GOPU' }],
+    images: [{ url: '/brand/gopu-share.png', width: 1200, height: 630, alt: 'GOPU' }],
   },
   twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true },
@@ -47,10 +47,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const isDev = process.env.NODE_ENV === 'development';
   return (
     <html lang="vi" className={`${beVietnamPro.variable} ${phudu.variable}`} suppressHydrationWarning={isDev}>
+      {/* In the head, so it runs before React compares the page with the server HTML. */}
+      {isDev && <head><ExtensionCleaner /></head>}
       <body suppressHydrationWarning={isDev}>
         <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
-        {/* Browser extensions inject attributes that break hydration in dev only. */}
-        {isDev && <ExtensionCleaner />}
       </body>
     </html>
   );

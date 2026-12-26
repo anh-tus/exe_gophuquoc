@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
-import { priceUnitLabel, services, type Lang, type Service } from '../../app/catalog';
-import { ApiError, fetchListings, lowestPrice, type Listing, type ListingCategory } from '../../lib/api';
-import { formatVnd } from '../../lib/format';
+import type { Lang, Service } from '../../app/catalog';
+import { ApiError, fetchListings, type Listing, type ListingCategory } from '../../lib/api';
 import { bookingCopy, serviceErrorText, siteCopy } from '../../lib/i18n';
 import { AREAS, inArea } from '../../lib/island';
 import IslandMap from '../island/IslandMap';
 import Icon, { CATEGORY_ICON } from '../ui/Icon';
-import Thumb from '../ui/Thumb';
+import ListingRow from '../ui/ListingRow';
+import FoodMenu from './FoodMenu';
 import SeaReport from './SeaReport';
 
 type Props = {
@@ -20,9 +20,8 @@ type Props = {
   onPlan: (prompt?: string) => void;
 };
 
+let introPlayed = false;
 const CATEGORIES: ListingCategory[] = ['TOUR', 'TRANSPORT', 'STAY', 'SPA', 'LAUNDRY'];
-/** Places with a photo of food come first. */
-const restaurants = services.filter((service) => service.category === 'restaurant').sort((a, b) => Number(b.image.startsWith('/services/')) - Number(a.image.startsWith('/services/')));
 
 export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, onPlan }: Props) {
   const t = siteCopy[lang].home;
@@ -33,17 +32,32 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
   const [area, setArea] = useState('');
   const [query, setQuery] = useState('');
   const [prompt, setPrompt] = useState('');
+  // Coming back to the home page should not replay the opening.
+  const [intro] = useState(() => !introPlayed);
   const board = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    introPlayed = true;
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
-    setError(null);
+    let timer = 0;
     fetchListings({}, controller.signal)
-      .then(setListings)
+      .then((value) => {
+        setListings(value);
+        setError(null);
+      })
       .catch((reason) => {
-        if (!controller.signal.aborted) setError(reason instanceof ApiError ? reason.status : -1);
+        if (controller.signal.aborted) return;
+        setError(reason instanceof ApiError ? reason.status : -1);
+        // The section fills itself in once the service is back.
+        timer = window.setTimeout(() => setReload((value) => value + 1), 10_000);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [reload]);
 
   const counts = useMemo(
@@ -55,7 +69,8 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
 
   const selectArea = (next: string) => {
     setArea(next);
-    if (next) board.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (next) board.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   };
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -81,7 +96,7 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
             <SeaReport lang={lang} />
           </div>
           <div className="pb-6 pt-8 lg:pt-0">
-            <IslandMap lang={lang} selected={area} onSelect={selectArea} counts={counts} className="mx-auto w-full max-w-md lg:max-w-none" />
+            <IslandMap lang={lang} selected={area} onSelect={selectArea} counts={counts} intro={intro} className="mx-auto w-full max-w-md lg:max-w-none" />
           </div>
         </div>
       </section>
@@ -95,42 +110,37 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
         {error !== null && (
           <div role="alert" className="mt-6 flex flex-wrap items-center gap-4 rounded-xl bg-sand p-5">
             <p className="flex-1">{serviceErrorText(error, booking)}</p>
-            <button type="button" className="btn btn-quiet" onClick={() => setReload((value) => value + 1)}>{booking.retry}</button>
+            <button type="button" className="btn btn-quiet" onClick={() => { setError(null); setReload((value) => value + 1); }}>{booking.retry}</button>
           </div>
         )}
         {!listings && error === null && <p role="status" className="mt-6 text-muted">{booking.loading}</p>}
         {listings && !groups.length && <p className="mt-6">{t.emptyArea}</p>}
 
-        {groups.map((group) => (
-          <section key={group.category} aria-labelledby={`board-${group.category}`} className="mt-8 grid gap-x-8 gap-y-2 border-t-2 border-ink pt-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
-            <h3 id={`board-${group.category}`} className="flex items-center gap-3 self-start text-lg font-bold">
-              <Icon name={CATEGORY_ICON[group.category]} size={28} aria-hidden="true" className="text-deep" />
-              {booking.categories[group.category]}
-            </h3>
-            <ul className="grid gap-x-8 xl:grid-cols-2">
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onOpenListing(item.id)} className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-xl p-2 text-left hover:bg-mist">
-                    <Thumb src={item.imageUrl} icon={CATEGORY_ICON[item.category]} sizes="80px" className="h-16 w-20 rounded-lg" />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 font-semibold leading-snug group-hover:text-deep">{lang === 'vi' ? item.titleVi : item.titleEn}</span>
-                      {!area && <span className="block text-sm text-muted">{item.area}</span>}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <strong className="block tabular-nums">{formatVnd(lowestPrice(item))}</strong>
-                      <span className="text-sm text-muted">{booking.units[item.category]}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <div key={area} className={area ? 'swap-in' : undefined}>
+          {groups.map((group) => (
+            <section key={group.category} aria-labelledby={`board-${group.category}`} className="mt-8 grid gap-x-8 gap-y-2 border-t-2 border-ink pt-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
+              <h3 id={`board-${group.category}`} className="flex items-center gap-3 self-start text-lg font-bold">
+                <Icon name={CATEGORY_ICON[group.category]} size={28} aria-hidden="true" className="text-deep" />
+                {booking.categories[group.category]}
+              </h3>
+              <ul className="grid gap-x-8 xl:grid-cols-2">
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <ListingRow item={item} lang={lang} view="home" showArea={!area} onOpen={onOpenListing} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
         {listings && <button type="button" className="btn btn-quiet mt-8" onClick={() => onSearch()}>{t.all}</button>}
       </section>
 
-      <section aria-labelledby="plan-title" className="relative isolate overflow-hidden bg-ink">
-        <Image src="/island-boat.png" alt="" fill sizes="100vw" className="-z-10 object-cover object-[50%_60%]" />
+      <section aria-labelledby="plan-title" className="relative isolate overflow-clip bg-ink">
+        {/* `clip`, not `hidden`: a hidden box would become the scroller the drift is measured against. */}
+        <div className="drift absolute inset-x-0 -inset-y-[12%] -z-10">
+          <Image src="/island-boat.png" alt="" fill sizes="100vw" className="object-cover object-[50%_60%]" />
+        </div>
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-28">
           <div className="max-w-xl rounded-2xl bg-white p-6 sm:p-8">
             <h2 id="plan-title" className="heading text-3xl sm:text-4xl">{t.planTitle}</h2>
@@ -149,38 +159,24 @@ export default function Home({ lang, onSearch, onOpenListing, onOpenRestaurant, 
         </div>
       </section>
 
-      <section aria-labelledby="food-title" className="py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <h2 id="food-title" className="heading text-4xl sm:text-5xl">{t.food}</h2>
-          <p className="mt-3 text-muted">{t.foodBody}</p>
-        </div>
-        <ul className="mt-6 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:scroll-px-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] sm:px-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
-          {restaurants.map((item) => (
-            <li key={item.id} className="w-60 shrink-0 snap-start">
-              <button type="button" onClick={() => onOpenRestaurant(item)} className="group block w-full rounded-xl text-left">
-                <Thumb src={item.image} icon="food" sizes="240px" className="h-72 rounded-xl" />
-                <span className="mt-3 block font-semibold leading-snug group-hover:text-deep">{lang === 'vi' ? item.vi : item.en}</span>
-                <span className="block text-sm text-muted">{item.area}, {formatVnd(item.price)} {priceUnitLabel(item.priceUnit, lang)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <FoodMenu lang={lang} onOpen={onOpenRestaurant} />
 
       <section aria-labelledby="how-title" className="bg-lagoon">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
           <h2 id="how-title" className="heading text-4xl sm:text-5xl">{t.how}</h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          <ol className="steps mt-8 grid md:grid-cols-3">
             {t.steps.map((step, index) => (
-              <li key={step.title} className="flex gap-4">
+              <li key={step.title} className="relative flex gap-4 pb-8 last:pb-0 md:block md:pb-0 md:pr-8">
+                {index < t.steps.length - 1 && <span aria-hidden="true" className="step-line absolute bg-ink max-md:bottom-0 max-md:left-[1.3rem] max-md:top-11 max-md:w-0.5 md:left-11 md:right-0 md:top-[1.3rem] md:h-0.5" />}
                 <span aria-hidden="true" className="heading grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun text-xl">{index + 1}</span>
-                <div>
+                <div className="md:mt-4">
                   <h3 className="text-lg font-bold">{step.title}</h3>
                   <p className="mt-1">{step.body}</p>
                 </div>
               </li>
             ))}
           </ol>
+          <button type="button" className="btn btn-primary mt-10 min-h-13 px-6" onClick={() => onSearch()}>{t.all}</button>
         </div>
       </section>
     </main>

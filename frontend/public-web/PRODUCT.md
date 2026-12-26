@@ -40,6 +40,7 @@ Một cửa địa phương đáng tin cậy để tìm, đặt và nhận hỗ 
 Đang có trong `frontend/public-web`:
 
 - Bốn màn hình: khám phá (bản đồ đảo), dịch vụ, lịch trình, đơn của tôi.
+- Trang chi tiết riêng cho từng dịch vụ, có link chia sẻ: thời lượng, chính sách hủy theo gói, vị trí, dịch vụ cùng loại và khung đặt chỗ.
 - Đăng nhập Google, gửi yêu cầu đặt chỗ có giữ tồn, theo dõi và hủy đơn; khách trả tiền trực tiếp cho nhà cung cấp.
 - Song ngữ Việt–Anh chuyển ngay trong phiên, không tải lại.
 - Bản đồ đảo minh họa để lọc theo khu vực; chỉ đường mở bằng Google Maps. Dự báo Open-Meteo gọi trực tiếp, có nguồn, giờ và trạng thái lỗi.
@@ -50,12 +51,13 @@ Chưa có và không được mô tả như đã có: thanh toán qua GOPU, AI p
 
 Ràng buộc kỹ thuật: hợp đồng API là OpenAPI `/v1` trong `packages/api-contracts`; mỗi backend service sở hữu schema riêng; không service nào đọc chéo database. Public web chỉ nối dữ liệu listing khi Supply Service sẵn sàng.
 
-Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trường dữ liệu listing, bộ lọc ưu tiên, chính sách hiển thị giá và phụ phí, cách tiếp nhận concierge request, điều kiện pháp lý trước khi bật payment.
+Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trường dữ liệu listing khác ngoài điểm hẹn, tuổi tối thiểu và mục đã gồm trong giá (đã thêm 2026-12-26), bộ lọc ưu tiên, chính sách hiển thị giá và phụ phí, cách tiếp nhận concierge request, điều kiện pháp lý trước khi bật payment.
 
 ## Brand Commitments
 
 - Tên **GOPU**, khẩu hiệu giai đoạn này: "Go Phu Quoc, Go Paradise!".
-- Logo gốc `public/brand/gopu-logo.png` — giữ nguyên file, không chỉnh sửa.
+- Logo chính `public/brand/gopu-wordmark.svg` (chữ O là mặt trời trên biển); cách dùng ở `DESIGN.md`.
+- Logo cũ `public/brand/gopu-logo.png` — giữ nguyên file để lưu trữ, không còn hiển thị.
 - Định hướng dài hạn là mở rộng thương hiệu đến các điểm đến khác; MVP vẫn chỉ phục vụ Phú Quốc, không được ngụ ý đã có mặt ở nơi khác.
 - Không đưa ra tuyên bố về khả dụng, giá hay đặt chỗ thật khi chưa có nguồn xác minh.
 
@@ -64,6 +66,7 @@ Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trườ
 Chỉ có dữ liệu minh họa. Không có đối tác thật nào đã xác nhận tham gia, không có giá thật, không có ảnh do đối tác cung cấp, không có testimonial, case study, số liệu vận hành hay benchmark.
 
 - `public/island-hero.png`, `island-boat.png`, `island-transfer.png`: ảnh tạo riêng cho demo, chỉ mang tính minh họa.
+- `public/services/night-squid-boat.webp`, `sea-cable-car.webp`: hình vẽ riêng cho demo, dùng cho tàu câu mực đêm và cáp treo.
 - `app/catalog.ts`: nội dung và giá minh họa.
 - Các con số trong `PROJECT_PLAN.md` (5 đối tác, 20 listing, 50 tài khoản, 10 booking hoàn thành) là **mục tiêu KPI**, chưa đạt. Không được trình bày như thành tích đã có.
 
