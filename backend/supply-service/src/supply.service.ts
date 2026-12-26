@@ -71,6 +71,19 @@ export class SupplyService {
     return { ...item, offerings: item.offerings.map(offering => ({ ...offering, slots: offering.slots.map(slot => ({ ...slot, remaining: Math.max(0, slot.capacity - (usedBySlot.get(slot.id) ?? 0)) })) })) };
   }
 
+  async recordView(listingId: string): Promise<void> {
+    if (!await this.db.listing.count({ where: { id: listingId, ...onSale() } })) throw new NotFoundException('Listing not found');
+    const day = islandDay();
+    await this.db.listingView.upsert({ where: { listingId_day: { listingId, day } }, create: { listingId, day, count: 1 }, update: { count: { increment: 1 } } });
+  }
+
+  async views(days?: string): Promise<Array<{ listingId: string; views: number }>> {
+    const count = Number(days);
+    if (!Number.isInteger(count) || count < 1 || count > 365) throw new BadRequestException('days must be 1 to 365');
+    const rows = await this.db.listingView.groupBy({ by: ['listingId'], where: { day: { gte: islandDay(count - 1) } }, _sum: { count: true } });
+    return rows.map((row) => ({ listingId: row.listingId, views: row._sum.count ?? 0 }));
+  }
+
   /** Every status, newest first, with upcoming slots: the operations view. */
   async adminListings() {
     return this.db.listing.findMany({ take: 200, orderBy: { updatedAt: 'desc' }, include: { offerings: { orderBy: { createdAt: 'asc' }, include: { slots: { where: { dateTime: { gte: new Date() } }, take: 500, orderBy: { dateTime: 'asc' } } } } } });
@@ -239,6 +252,9 @@ const onSale = (): Prisma.ListingWhereInput => ({
 
 /** Lower case without accents: "Bãi Sao" and "bai sao" are the same. */
 export const plainText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd');
+
+/** The calendar date in Phu Quoc, `ago` days back, as the database stores dates. */
+const islandDay = (ago = 0) => new Date(new Date(Date.now() + 7 * 3_600_000 - ago * 86_400_000).toISOString().slice(0, 10));
 
 function parseOptionalInt(value?: string): number | undefined {
   if (value === undefined || value === '') return undefined;

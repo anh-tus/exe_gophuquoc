@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { NotificationService } from './notifications';
+import { reportError } from './platform';
 
 /** Runs expiry, escalation, completion, hold-release retries and email once a minute. */
 @Injectable()
@@ -32,6 +33,7 @@ export class MaintenanceService implements OnModuleInit, OnModuleDestroy {
       await work();
     } catch (error) {
       this.logger.error(`${name} failed: ${error instanceof Error ? error.name : 'unknown error'}`);
+      reportError(error, { job: name });
     } finally {
       this.running.delete(name);
     }

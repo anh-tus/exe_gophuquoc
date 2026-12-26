@@ -126,3 +126,52 @@ test('customers cannot read or cancel someone else\'s booking', options, async (
   await assert.rejects(bookings.get(booking.id, randomUUID()), /not found/);
   await assert.rejects(bookings.cancel(booking.id, randomUUID()), /not found/);
 });
+
+/** A booking whose service was used and completed. */
+async function completed() {
+  const booking = await create();
+  await bookings.adminConfirm(booking.id, 'admin');
+  await db.booking.update({ where: { id: booking.id }, data: { status: 'COMPLETED' } });
+  return booking;
+}
+
+test('a completed booking takes one review, which the customer and admins can read', options, async () => {
+  const booking = await completed();
+  const review = (body) => bookings.review(booking.id, booking.customerId, body);
+  for (const bad of [{ rating: 0, comment: '' }, { rating: 6, comment: '' }, { rating: 4.5, comment: '' }, { rating: 5 }, { rating: 5, comment: 'x'.repeat(2001) }, null]) await assert.rejects(review(bad), /Invalid review/);
+  await assert.rejects(bookings.review(booking.id, randomUUID(), { rating: 1, comment: '' }), /not found/);
+  const results = await Promise.allSettled([review({ rating: 4, comment: ' Vui ' }), review({ rating: 4, comment: ' Vui ' })]);
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+  assert.match(results.find((result) => result.status === 'rejected').reason.message, /already exists/);
+  const [listed] = await bookings.list(booking.customerId);
+  assert.deepEqual([listed.review.rating, listed.review.comment], [4, 'Vui']);
+  assert.equal((await bookings.adminList('COMPLETED')).find((item) => item.id === booking.id).review.rating, 4);
+});
+
+test('a database failure is not reported as an existing review', options, async (t) => {
+  const booking = await completed();
+  const { create: insert } = db.review;
+  t.after(() => { db.review.create = insert; });
+  db.review.create = async () => { throw new Error('connection lost'); };
+  await assert.rejects(bookings.review(booking.id, booking.customerId, { rating: 5, comment: '' }), /connection lost/);
+});
+
+test('stats count how far each booking got, without saying whose it is', options, async () => {
+  const listingId = randomUUID();
+  const own = async (booking, data = {}) => db.booking.update({ where: { id: booking.id }, data: { listingId, ...data } });
+  await own(await create());
+  const cancelled = await create();
+  await bookings.adminConfirm(cancelled.id, 'admin');
+  await bookings.cancel(cancelled.id, cancelled.customerId);
+  await own(cancelled); // was confirmed once, so it still counts as confirmed
+  for (const rating of [5, 4]) {
+    const done = await completed();
+    await bookings.review(done.id, done.customerId, { rating, comment: 'bí mật' });
+    await own(done);
+  }
+  await own(await create(), { createdAt: new Date(Date.now() - 8 * 86_400_000) });
+  const row = async (days) => (await bookings.stats(days)).find((item) => item.listingId === listingId);
+  assert.deepEqual(await row('7'), { listingId, titleVi: 'Cano', requested: 4, confirmed: 3, completed: 2, reviews: 2, rating: 4.5 });
+  assert.equal((await row('30')).requested, 5);
+  for (const bad of ['0', '366', 'x', '1.5', undefined]) await assert.rejects(async () => bookings.stats(bad), /days/, String(bad));
+});

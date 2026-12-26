@@ -124,3 +124,18 @@ test('sample listings are neither shown nor bookable unless switched on', option
   assert.equal((await supply.listing(listingId)).id, listingId);
   await hold();
 });
+
+test('views are counted per listing and day, even when many arrive at once', options, async () => {
+  const { offering } = await slot(1);
+  const { listingId } = offering;
+  await Promise.all(Array.from({ length: 20 }, () => supply.recordView(listingId)));
+  const views = async (days) => (await supply.views(days)).find((item) => item.listingId === listingId)?.views;
+  assert.equal(await views('1'), 20);
+  await db.listingView.create({ data: { listingId, day: new Date(Date.now() + 7 * 3_600_000 - 10 * 86_400_000), count: 3 } });
+  assert.equal(await views('7'), 20);
+  assert.equal(await views('30'), 23);
+  for (const bad of ['0', '366', 'x', undefined]) await assert.rejects(async () => supply.views(bad), /days/, String(bad));
+  await supply.updateListing(listingId, { status: 'DRAFT' });
+  await assert.rejects(supply.recordView(listingId), /not found/);
+  await assert.rejects(supply.recordView('missing'), /not found/);
+});

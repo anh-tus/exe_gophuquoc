@@ -19,6 +19,7 @@ All paths start with `/v1`.
 
 - `GET /listings` filters by `category` (`STAY`, `TOUR`, `TRANSPORT`, `SPA`, `LAUNDRY`), `query`, `area`, `date` (YYYY-MM-DD in Phú Quốc time), `minPriceVnd`, `maxPriceVnd`, and `guests`. `query` ignores accents and case.
 - `GET /listings/:id` returns one published listing, offerings, and future slots.
+- `POST /listings/:id/views` counts one view per listing and day, with nothing about the visitor. `GET /admin/views?days=30` returns the totals to admins.
 - `POST /holds` requires `X-Service-Key` and `{offeringId,dateTime,quantity,idempotencyKey,bookingId?}`. The exact date-time must exist as an unblocked slot. The reply includes `id`, `expiresAt`, `unitPriceVnd`, `totalPriceVnd`, `category`, `cancellationPolicy`, `partnerRef`, and `status`. The trusted partner reference lets Booking validate the coupon sponsor. This is a 15-minute inventory hold, not a confirmed booking.
 - `POST /holds/:id/confirm`, `/release`, and `/extend` require `X-Service-Key`. Release is repeatable and also returns the places of a confirmed hold. Extend succeeds at most once while active and unexpired, for up to two hours.
 - `GET`/`POST /admin/listings`, `PATCH /admin/listings/:id`, `POST /admin/listings/:id/offerings`, `PATCH /admin/offerings/:id`, and `POST /admin/offerings/:id/slots` require a GOPU bearer token whose role is `ADMIN`, or `X-Admin-Key` from a server-side script.

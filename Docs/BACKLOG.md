@@ -23,6 +23,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 - [ ] **Rate limit AI theo tài khoản/IP.** `app/api/assistant/chat/route.ts` dùng mảng trong bộ nhớ (12 req/phút cho tất cả). Cần 5 req/phút mỗi tài khoản, lưu ngoài process.
 - [ ] **Cost guard cho AI.** Đếm token, trần ngân sách tháng, cảnh báo 70%/90%, circuit breaker về template planner.
 - [ ] **ValidationPipe.** Hiện mỗi controller tự validate `unknown`. Dạng lỗi đã khớp `ErrorResponse` (2026-12-26, `platform.ts`).
+- [x] **Đánh giá, số liệu phễu, báo lỗi qua Sentry.** 2026-12-26 (ADR-005). Cần tài khoản Sentry để chạy thật; đánh giá chưa hiện công khai vì chưa có kiểm duyệt.
 - [ ] **Structured log.** `packages/observability` mới là stub. Mỗi lỗi đã có `correlationId` (2026-12-26), nhưng chưa truyền giữa các service.
 - [x] **Health check có kiểm tra database.** 2026-12-26.
 - [x] **BookingService dùng PrismaService.** 2026-12-26.

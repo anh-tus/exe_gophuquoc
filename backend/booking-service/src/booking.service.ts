@@ -14,6 +14,15 @@ const MAX_OPEN_REQUESTS = 5;
 const MAX_DAILY_REQUESTS = 20;
 const OPEN_REQUEST: BookingStatus[] = ['PENDING_PARTNER', 'ESCALATED'];
 const CANCELLABLE: BookingStatus[] = ['AWAITING_DEPOSIT', 'PENDING_PARTNER', 'ESCALATED', 'CONFIRMED'];
+type ListingStats = { listingId: string; titleVi: string | null; requested: number; confirmed: number; completed: number; reviews: number; rating: number | null };
+
+/** Midnight in Phu Quoc, counting today as day 1. */
+function daysAgo(value?: string): Date {
+  const days = Number(value);
+  if (!Number.isInteger(days) || days < 1 || days > 365) throw new BadRequestException('days must be 1 to 365');
+  const today = new Date(Date.now() + 7 * HOUR).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${today}T00:00:00+07:00`) - (days - 1) * 24 * HOUR);
+}
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 @Injectable()
@@ -200,7 +209,27 @@ export class BookingService {
 
   async adminList(status?: string) {
     if (status && !(status in BookingStatus)) throw new BadRequestException('Unknown status');
-    return this.db.booking.findMany({ where: status ? { status: status as BookingStatus } : {}, orderBy: { createdAt: 'desc' }, take: 200, include: { audits: { orderBy: { createdAt: 'asc' } } } });
+    return this.db.booking.findMany({ where: status ? { status: status as BookingStatus } : {}, orderBy: { createdAt: 'desc' }, take: 200, include: { audits: { orderBy: { createdAt: 'asc' } }, review: { select: { rating: true, comment: true } } } });
+  }
+
+  /** How far bookings created in the last `days` days got, per listing. Counted from the records, with nothing about customers. */
+  async stats(days?: string): Promise<ListingStats[]> {
+    const found = await this.db.booking.findMany({
+      where: { listingId: { not: null }, createdAt: { gte: daysAgo(days) } }, orderBy: { createdAt: 'asc' },
+      select: { listingId: true, titleVi: true, status: true, review: { select: { rating: true } }, audits: { where: { toStatus: 'CONFIRMED' }, select: { id: true }, take: 1 } },
+    });
+    const byListing = new Map<string, typeof found>();
+    for (const booking of found) byListing.set(booking.listingId!, [...(byListing.get(booking.listingId!) ?? []), booking]);
+    return [...byListing].map(([listingId, group]) => {
+      const ratings = group.flatMap((booking) => booking.review?.rating ?? []);
+      return {
+        listingId, titleVi: group.at(-1)!.titleVi, requested: group.length,
+        // From the audit, so an order cancelled after it was confirmed still counts.
+        confirmed: group.filter((booking) => booking.audits.length || booking.status === 'COMPLETED').length,
+        completed: group.filter((booking) => booking.status === 'COMPLETED').length,
+        reviews: ratings.length, rating: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : null,
+      };
+    });
   }
 
   private async anyBooking(id: string) {
@@ -260,7 +289,10 @@ export class BookingService {
     const booking = await this.get(id, customerId);
     if (booking.status !== 'COMPLETED') throw new ConflictException('Review available after completion');
     if (!Number.isInteger(body?.rating) || body.rating < 1 || body.rating > 5 || typeof body?.comment !== 'string' || body.comment.length > 2000) throw new BadRequestException('Invalid review');
-    return this.db.review.create({ data: { bookingId: id, customerId, rating: body.rating, comment: body.comment.trim() } }).catch(() => { throw new ConflictException('Review already exists'); });
+    return this.db.review.create({ data: { bookingId: id, customerId, rating: body.rating, comment: body.comment.trim() } }).catch((error) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('Review already exists');
+      throw error;
+    });
   }
 
   async sandboxPayment(id: string, customerId: string) {

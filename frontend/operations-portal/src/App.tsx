@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { App as AntApp, Button, Result, Spin } from 'antd';
 import BookingsPage from './BookingsPage';
 import ListingsPage from './ListingsPage';
+import StatsPage from './StatsPage';
 import { useSession } from './session';
 
-const PAGES = { bookings: 'Đơn đặt', listings: 'Dịch vụ và lịch' } as const;
+const PAGES = { bookings: 'Đơn đặt', listings: 'Dịch vụ và lịch', stats: 'Số liệu' } as const;
 type Page = keyof typeof PAGES;
 
 export default function App() {
@@ -42,7 +43,7 @@ export default function App() {
           <div className="topbar-account"><span>{name}</span><Button onClick={signOut}>Đăng xuất</Button></div>
         </div>
       </header>
-      <main className="page">{page === 'bookings' ? <BookingsPage run={run} /> : <ListingsPage run={run} />}</main>
+      <main className="page">{page === 'bookings' ? <BookingsPage run={run} /> : page === 'listings' ? <ListingsPage run={run} /> : <StatsPage run={run} />}</main>
     </>
   );
 }

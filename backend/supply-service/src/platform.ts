@@ -1,6 +1,9 @@
 /** The same file in all three services, which are deployed apart. Change them together. */
 import { Catch, HttpException, HttpStatus, Logger, ServiceUnavailableException, type ArgumentsHost, type ExceptionFilter, type INestApplication } from '@nestjs/common';
+import { init, captureException, type ErrorEvent } from '@sentry/node';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 type Database = { $queryRaw(query: TemplateStringsArray): PromiseLike<unknown> };
 
@@ -12,6 +15,25 @@ export function requireEnv(names: string[]): void {
   if (!missing.length) return;
   console.error(`Cannot start. Missing environment variables: ${missing.join(', ')}`);
   process.exit(1);
+}
+
+/** Only what helps to find the fault: no message, request, user or server name. Prisma puts rows in its messages. */
+const scrub = ({ event_id, timestamp, platform, level, environment, tags, exception }: ErrorEvent): ErrorEvent => ({
+  type: undefined, event_id, timestamp, platform, level, environment, tags,
+  exception: { values: exception?.values?.map(({ type, stacktrace }) => ({ type, stacktrace })) },
+});
+
+/** Does nothing until SENTRY_DSN is set. See Docs/ADR-005-pilot-measurement.md. */
+function startErrorReports(): void {
+  const dsn = process.env.SENTRY_DSN?.trim();
+  if (!dsn) return;
+  const { name } = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')) as { name: string };
+  // The default integrations collect requests, console output and hosts, so none of them are used.
+  init({ dsn, environment: process.env.NODE_ENV || 'development', defaultIntegrations: false, beforeSend: scrub, initialScope: { tags: { service: name } } });
+}
+
+export function reportError(error: unknown, tags: Record<string, string> = {}): void {
+  captureException(error, { tags });
 }
 
 /** Every error leaves as the contract's ErrorResponse. */
@@ -35,12 +57,14 @@ export class ErrorFilter implements ExceptionFilter {
       // Never the message: Prisma puts the row, and so personal data, in it.
       const frames = error instanceof Error ? error.stack?.split('\n').filter((line) => /^\s+at /.test(line)).slice(0, 8).join('\n') : undefined;
       this.logger.error(`${correlationId} ${error instanceof Error ? error.name : typeof error} ${typeof detail.code === 'string' ? detail.code : ''}`, frames);
+      reportError(error, { correlationId });
     }
     host.switchToHttp().getResponse().status(status).json({ code: HttpStatus[status] ?? 'ERROR', message, correlationId });
   }
 }
 
 export function configure(app: INestApplication): void {
+  startErrorReports();
   app.setGlobalPrefix('v1');
   app.useGlobalFilters(new ErrorFilter());
 }

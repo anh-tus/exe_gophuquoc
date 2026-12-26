@@ -8,11 +8,11 @@ Luồng tìm dịch vụ → đặt chỗ → admin xác nhận → phục vụ 
 
 Còn thiếu để có 10 đơn thật (mục tiêu pilot):
 
-1. Nhánh `Dương` chưa được gộp vào nhánh chung, CI chưa chạy lần nào trên GitHub.
+1. Nhánh `Dương` đang chờ gộp vào `develop` (PR 1). CI đã đạt trên GitHub 2026-12-26.
 2. Web chưa chạy trên internet, chưa đăng nhập bằng Google thật.
 3. Email báo đơn đã có code, nhưng chưa có tài khoản Resend nên chưa gửi thật.
 4. Chưa có đối tác thật. Trang quản trị đã nhập đủ thông tin, ảnh, vị trí và lịch nhiều ngày; tải ảnh lên còn chờ tài khoản R2.
-5. Khách chưa gửi được đánh giá trên web.
+5. Báo lỗi qua Sentry đã có code, còn chờ tài khoản.
 6. Trợ lý AI và lịch trình vẫn đọc danh mục mẫu, nên mặc định đã tắt.
 
 ## Các cách đã cân nhắc
@@ -106,9 +106,11 @@ Phần code: [`superpowers/plans/2026-12-26-dich-vu-that.md`](./superpowers/plan
 
 ## Đợt 4: Pilot
 
-- **Trước đơn đầu tiên:** màn hình đánh giá sau khi hoàn thành (API đã có, web chưa có), Sentry, và đo phễu xem → đặt → xác nhận → hoàn thành, không gửi thông tin cá nhân.
-- Chạy bộ kiểm thử tay trong `PROJECT_PLAN.md` mục 12, phần thuộc các luồng đã làm.
-- Phỏng vấn khách và đối tác sau khi dùng, tổng hợp cho phần pitch.
+Phần code: [`superpowers/plans/2026-12-26-pilot.md`](./superpowers/plans/2026-12-26-pilot.md).
+
+- [x] **Trước đơn đầu tiên:** màn hình đánh giá sau khi hoàn thành, Sentry, và đo phễu xem → đặt → xác nhận → hoàn thành, không gửi thông tin cá nhân ([ADR-005](./ADR-005-pilot-measurement.md)). Code xong 2026-12-26, còn tài khoản Sentry.
+- [ ] Chạy [bộ kiểm thử tay](./KIEM_THU_PILOT.md) trên bản đã lên internet.
+- [ ] Phỏng vấn khách và đối tác sau khi dùng, tổng hợp cho phần pitch.
 
 *Xong khi:* 5 đối tác, 20 dịch vụ, 50 tài khoản và 10 đơn hoàn thành.
 

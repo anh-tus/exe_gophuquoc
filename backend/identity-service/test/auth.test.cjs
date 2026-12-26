@@ -36,6 +36,57 @@ test('only a verified email on the allowlist becomes admin', () => {
   assert.equal(roleForEmail('ops@gopu.test', undefined), 'CUSTOMER');
 });
 
+function useAdmin(t, email) {
+  const previous = process.env.IDENTITY_ADMIN_EMAILS;
+  t.after(() => { if (previous === undefined) delete process.env.IDENTITY_ADMIN_EMAILS; else process.env.IDENTITY_ADMIN_EMAILS = previous; });
+  process.env.IDENTITY_ADMIN_EMAILS = email;
+}
+
+const signedInAs = ({ googleEmail, ...user }) => ({ verify: async () => ({ uid: 'u', ...user }), googleEmail: async () => googleEmail });
+
+/** Signs in as this Firebase user and returns the role that would be saved. */
+async function roleOf(user) {
+  let role;
+  const store = { externalIdentity: { upsert: async ({ create }) => { role = create.customer.create.role; return { customer }; } } };
+  await new AuthService(store, signedInAs(user)).createSession('firebase-id-token-long-enough');
+  return role;
+}
+
+test('a password account waits until its email is verified', async () => {
+  await assert.rejects(roleOf({ provider: 'password' }), (error) => error.getStatus() === 403);
+  assert.equal(await roleOf({ provider: 'password', verifiedEmail: 'lan@gopu.test' }), 'CUSTOMER');
+});
+
+test('only Google can sign in an admin', async (t) => {
+  useAdmin(t, 'ops@gopu.test');
+  assert.equal(await roleOf({ provider: 'google.com', verifiedEmail: 'ops@gopu.test', googleEmail: 'ops@gopu.test' }), 'ADMIN');
+  // Someone's own Google account, linked to a password account that carries the admin's address.
+  await assert.rejects(roleOf({ provider: 'google.com', verifiedEmail: 'ops@gopu.test', googleEmail: 'other@gopu.test' }), (error) => error.getStatus() === 403);
+  // Firebase joins accounts with the same email, so even a customer token here would become an admin's.
+  await assert.rejects(roleOf({ provider: 'password', verifiedEmail: 'ops@gopu.test' }), (error) => error.getStatus() === 403);
+});
+
+test('a session issued to a customer never gains admin rights later', async (t) => {
+  useAdmin(t, 'ops@gopu.test');
+  let saved = customer;
+  const store = {
+    externalIdentity: { upsert: async ({ update }) => { saved = { ...saved, role: update.customer.update.role }; return { customer: saved }; } },
+    customer: { findUnique: async () => saved },
+  };
+  const signIn = async (user) => {
+    const service = new AuthService(store, signedInAs(user));
+    const { accessToken } = await service.createSession('firebase-id-token-long-enough');
+    return async () => (await service.me(`Bearer ${accessToken}`)).role;
+  };
+  const customerRole = await signIn({ provider: 'password', verifiedEmail: 'lan@gopu.test' });
+  const adminRole = await signIn({ provider: 'google.com', verifiedEmail: 'ops@gopu.test', googleEmail: 'ops@gopu.test' });
+  assert.equal(await adminRole(), 'ADMIN');
+  assert.equal(await customerRole(), 'CUSTOMER');
+  // Losing the role in the database takes effect at once, as before.
+  saved = { ...saved, role: 'CUSTOMER' };
+  assert.equal(await adminRole(), 'CUSTOMER');
+});
+
 process.on('exit', () => {
   if (previousSecret === undefined) delete process.env.IDENTITY_JWT_SECRET;
   else process.env.IDENTITY_JWT_SECRET = previousSecret;

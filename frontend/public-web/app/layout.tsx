@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, Phudu } from 'next/font/google';
 import './globals.css';
+import ErrorReports from '../components/ui/ErrorReports';
 import ExtensionCleaner from '../components/ui/ExtensionCleaner';
 import AuthProvider from '../lib/auth';
 import ToastProvider from '../components/ui/Toast';
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       {/* In the head, so it runs before React compares the page with the server HTML. */}
       {isDev && <head><ExtensionCleaner /></head>}
       <body suppressHydrationWarning={isDev}>
+        <ErrorReports />
         <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
       </body>
     </html>

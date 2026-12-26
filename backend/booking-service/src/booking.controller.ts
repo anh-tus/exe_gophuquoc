@@ -64,6 +64,12 @@ export class AdminBookingController {
     return this.bookings.adminList(status);
   }
 
+  @Get('stats')
+  async stats(@Headers('authorization') authorization: string | undefined, @Query('days') days?: string) {
+    await this.bookings.admin(authorization);
+    return this.bookings.stats(days);
+  }
+
   @Post(':id/confirm')
   async confirm(@Param('id') id: string, @Headers('authorization') authorization?: string) {
     const admin = await this.bookings.admin(authorization);

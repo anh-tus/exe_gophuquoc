@@ -1,3 +1,4 @@
+import type { ListingStats, ListingViews } from './funnel';
 import type { Position, Schedule } from './input';
 
 /** Browser code: only public URLs here. Admin rights come from the signed-in account, never from a key. */
@@ -24,7 +25,7 @@ export type Category = keyof typeof CATEGORY_LABELS;
 export type Booking = {
   id: string; status: BookingStatus; category: Category | null; titleVi: string | null; offeringTitleVi: string | null; startsAt: string | null; quantity: number;
   totalPriceVnd: number | null; contactName: string | null; contactPhone: string | null; contactEmail: string | null; note: string | null; message: string | null;
-  holdId: string | null; holdExpiresAt: string | null; cancelReason: string | null; createdAt: string;
+  holdId: string | null; holdExpiresAt: string | null; cancelReason: string | null; createdAt: string; review: { rating: number; comment: string } | null;
   audits: Array<{ id: string; action: string; fromStatus: string | null; toStatus: string | null; createdAt: string }>;
 };
 export type Slot = { id: string; dateTime: string; capacity: number; blocked: boolean };
@@ -87,8 +88,10 @@ export const listBookings = (token: string, status?: BookingStatus) => send<Book
 export const confirmBooking = (token: string, id: string) => send<Booking>('POST', `${bookings}/${id}/confirm`, token);
 export const cancelBooking = (token: string, id: string, reason: string) => send<unknown>('POST', `${bookings}/${id}/cancel`, token, { reason });
 export const deliverBooking = (token: string, id: string) => send<Booking>('POST', `${bookings}/${id}/deliver`, token);
+export const bookingStats = (token: string, days: number) => send<ListingStats[]>('GET', `${bookings}/stats?days=${days}`, token);
 
 const admin = `${SUPPLY_URL}/v1/admin`;
+export const listingViews = (token: string, days: number) => send<ListingViews[]>('GET', `${admin}/views?days=${days}`, token);
 export const listListings = (token: string) => send<Listing[]>('GET', `${admin}/listings`, token);
 export const createListing = (token: string, body: NewListing) => send<{ id: string }>('POST', `${admin}/listings`, token, body);
 export const uploadPhoto = (token: string, photo: Blob) =>

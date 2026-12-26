@@ -299,7 +299,7 @@ Ba frontend deploy độc lập nhưng dùng chung TypeScript, design token và 
 
 ### Identity Service
 
-- Firebase Auth cho Google, email magic link và SMS OTP.
+- Firebase Auth cho Google, email và mật khẩu (ADR-006), SMS OTP.
 - Zalo authorization và phone consent.
 - Xác minh Firebase/Zalo token rồi phát hành JWT của nền tảng.
 - Quản lý user, external identity, account linking và role.
@@ -479,7 +479,7 @@ Chat history được giữ 30 ngày. Lịch trình đã lưu được xóa 30 n
 - Weather: WeatherAPI và Google Weather Alerts.
 - AI: OpenAI API và Gemini API qua provider adapter.
 - Payment: SEPay.
-- Analytics: PostHog Cloud.
+- Analytics: tự đếm phễu trong pilot (ADR-005); PostHog Cloud xem lại sau pilot.
 - Error monitoring: Sentry.
 - CI/CD: GitHub Actions.
 
