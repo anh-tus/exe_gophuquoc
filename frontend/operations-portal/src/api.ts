@@ -20,18 +20,22 @@ export const CATEGORY_LABELS = { TOUR: 'Tour', STAY: 'Lưu trú', TRANSPORT: 'Di
 export type Category = keyof typeof CATEGORY_LABELS;
 
 export type Booking = {
-  id: string; status: BookingStatus; category: Category | null; titleVi: string | null; startsAt: string | null; quantity: number;
+  id: string; status: BookingStatus; category: Category | null; titleVi: string | null; offeringTitleVi: string | null; startsAt: string | null; quantity: number;
   totalPriceVnd: number | null; contactName: string | null; contactPhone: string | null; note: string | null; message: string | null;
   holdId: string | null; holdExpiresAt: string | null; cancelReason: string | null; createdAt: string;
   audits: Array<{ id: string; action: string; fromStatus: string | null; toStatus: string | null; createdAt: string }>;
 };
 export type Slot = { id: string; dateTime: string; capacity: number; blocked: boolean };
-export type Offering = { id: string; titleVi: string; unitPriceVnd: number; capacity: number; minGuests: number; maxGuests: number; active: boolean; slots: Slot[] };
+export type Cancellation = 'FLEXIBLE' | 'NON_REFUNDABLE';
+export type OfferingTerms = { durationMinutes: number | null; cancellation: Cancellation; includesVi: string[]; includesEn: string[] };
+/** Null means nobody has told GOPU yet, and the website says so. */
+export type VisitDetails = { meetingPointVi: string | null; meetingPointEn: string | null; minAge: number | null };
+export type Offering = OfferingTerms & { id: string; titleVi: string; unitPriceVnd: number; capacity: number; minGuests: number; maxGuests: number; active: boolean; slots: Slot[] };
 export type ListingStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type Listing = { id: string; category: Category; titleVi: string; area: string; status: ListingStatus; partnerRef: string | null; offerings: Offering[] };
+export type Listing = VisitDetails & { id: string; category: Category; titleVi: string; area: string; status: ListingStatus; partnerRef: string | null; offerings: Offering[] };
 export type Session = { accessToken: string; expiresIn: number; customer: { displayName: string | null; role: 'CUSTOMER' | 'ADMIN' } };
-export type NewListing = { category: Category; titleVi: string; titleEn: string; descriptionVi: string; descriptionEn: string; area: string; partnerRef: string };
-export type NewOffering = { titleVi: string; titleEn: string; unitPriceVnd: number; capacity: number; minGuests: number; maxGuests: number };
+export type NewListing = VisitDetails & { category: Category; titleVi: string; titleEn: string; descriptionVi: string; descriptionEn: string; area: string; partnerRef: string };
+export type NewOffering = OfferingTerms & { titleVi: string; titleEn: string; unitPriceVnd: number; capacity: number; minGuests: number; maxGuests: number };
 
 export class ApiError extends Error {
   readonly status: number;
@@ -83,9 +87,9 @@ export const deliverBooking = (token: string, id: string) => send<Booking>('POST
 const admin = `${SUPPLY_URL}/v1/admin`;
 export const listListings = (token: string) => send<Listing[]>('GET', `${admin}/listings`, token);
 export const createListing = (token: string, body: NewListing) => send<{ id: string }>('POST', `${admin}/listings`, token, body);
-export const updateListing = (token: string, id: string, body: { status: ListingStatus }) => send<unknown>('PATCH', `${admin}/listings/${id}`, token, body);
+export const updateListing = (token: string, id: string, body: { status: ListingStatus } | VisitDetails) => send<unknown>('PATCH', `${admin}/listings/${id}`, token, body);
 export const createOffering = (token: string, listingId: string, body: NewOffering) => send<unknown>('POST', `${admin}/listings/${listingId}/offerings`, token, body);
-export const updateOffering = (token: string, id: string, body: { unitPriceVnd?: number; active?: boolean }) => send<unknown>('PATCH', `${admin}/offerings/${id}`, token, body);
+export const updateOffering = (token: string, id: string, body: { unitPriceVnd?: number; active?: boolean } | OfferingTerms) => send<unknown>('PATCH', `${admin}/offerings/${id}`, token, body);
 export const saveSlot = (token: string, offeringId: string, body: { dateTime: string; capacity: number; blocked: boolean }) =>
   send<unknown>('POST', `${admin}/offerings/${offeringId}/slots`, token, body);
 

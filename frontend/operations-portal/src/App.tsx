@@ -21,6 +21,7 @@ export default function App() {
     return (
       <main className="login">
         <div>
+          <img src="/gopu-wordmark.svg" alt="" width={130} height={40} />
           <h1>Quản trị GOPU</h1>
           <p>Đăng nhập bằng tài khoản Google đã được cấp quyền quản trị.</p>
           <Button type="primary" block size="large" onClick={login}>Đăng nhập Google</Button>
@@ -32,7 +33,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <strong>GOPU</strong>
+          <img src="/gopu-wordmark-on-dark.svg" alt="GOPU" width={104} height={32} />
           <nav aria-label="Trang quản trị">
             {(Object.keys(PAGES) as Page[]).map((key) => (
               <button key={key} type="button" aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>{PAGES[key]}</button>

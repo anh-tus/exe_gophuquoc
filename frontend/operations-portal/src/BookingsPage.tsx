@@ -100,6 +100,7 @@ export default function BookingsPage({ run }: { run: Run }) {
             </div>
             <div>
               <h2>{booking.titleVi ?? 'Yêu cầu hỗ trợ'}</h2>
+              {booking.offeringTitleVi && <p><strong>{booking.offeringTitleVi}</strong></p>}
               <p>Số lượng {booking.quantity}{booking.totalPriceVnd !== null && <>, tổng <strong>{formatVnd(booking.totalPriceVnd)}</strong></>}</p>
               {booking.message && <p>{booking.message}</p>}
               <p className="order-state">{STATUS_LABELS[booking.status]}</p>

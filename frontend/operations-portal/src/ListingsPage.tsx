@@ -2,31 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, App, Button, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import {
   CATEGORY_LABELS, createListing, createOffering, errorText, formatDateTime, formatVnd, listListings, saveSlot, updateListing, updateOffering,
-  type Category, type Listing, type ListingStatus, type NewListing, type NewOffering, type Offering, type Slot,
+  type Category, type Listing, type ListingStatus, type Offering, type Slot,
 } from './api';
+import { CANCELLATION, OfferingFields, TermsFields, toTerms, toVisit, VisitFields, type ListingForm, type OfferingForm, type TermsForm, type VisitForm } from './ListingFields';
 import type { Run } from './session';
 
 type Act = (action: (token: string) => Promise<unknown>, done: string) => Promise<boolean>;
 const STATUS: Record<ListingStatus, string> = { DRAFT: 'Nháp', PUBLISHED: 'Đang bán', ARCHIVED: 'Ngừng bán' };
 const required = [{ required: true, whitespace: true, message: 'Bắt buộc' }];
-const requiredNumber = [{ required: true, message: 'Bắt buộc' }];
-
-function OfferingFields() {
-  return (
-    <>
-      <Space.Compact block>
-        <Form.Item name={['offering', 'titleVi']} label="Tên gói (Việt)" rules={required} style={{ flex: 1 }}><Input /></Form.Item>
-        <Form.Item name={['offering', 'titleEn']} label="Tên gói (Anh)" rules={required} style={{ flex: 1 }}><Input /></Form.Item>
-      </Space.Compact>
-      <Space wrap>
-        <Form.Item name={['offering', 'unitPriceVnd']} label="Giá (VND)" rules={requiredNumber}><InputNumber min={0} precision={0} step={10000} style={{ width: 150 }} /></Form.Item>
-        <Form.Item name={['offering', 'capacity']} label="Sức chứa mỗi giờ" rules={requiredNumber}><InputNumber min={1} precision={0} /></Form.Item>
-        <Form.Item name={['offering', 'minGuests']} label="Tối thiểu / đơn" rules={requiredNumber}><InputNumber min={1} precision={0} /></Form.Item>
-        <Form.Item name={['offering', 'maxGuests']} label="Tối đa / đơn" rules={requiredNumber}><InputNumber min={1} precision={0} /></Form.Item>
-      </Space>
-    </>
-  );
-}
 
 function SlotTable({ offering, act }: { offering: Offering; act: Act }) {
   const [when, setWhen] = useState('');
@@ -83,8 +66,12 @@ export default function ListingsPage({ run }: { run: Run }) {
   const [offeringFor, setOfferingFor] = useState<Listing | null>(null);
   const [pricing, setPricing] = useState<Offering | null>(null);
   const [price, setPrice] = useState<number | null>(null);
-  const [listingForm] = Form.useForm<NewListing & { offering: NewOffering }>();
-  const [offeringForm] = Form.useForm<{ offering: NewOffering }>();
+  const [visiting, setVisiting] = useState<Listing | null>(null);
+  const [detailing, setDetailing] = useState<Offering | null>(null);
+  const [listingForm] = Form.useForm<ListingForm>();
+  const [offeringForm] = Form.useForm<{ offering: OfferingForm }>();
+  const [visitForm] = Form.useForm<VisitForm>();
+  const [termsForm] = Form.useForm<TermsForm>();
 
   const load = useCallback(async () => {
     try {
@@ -156,15 +143,17 @@ export default function ListingsPage({ run }: { run: Run }) {
         ]}
       />
 
-      <Drawer open={Boolean(open)} width={640} title={open?.titleVi} onClose={() => setOpenId(null)} extra={<Button onClick={() => open && setOfferingFor(open)}>Thêm gói</Button>}>
+      <Drawer open={Boolean(open)} width={640} title={open?.titleVi} onClose={() => setOpenId(null)} extra={<Space><Button onClick={() => open && setVisiting(open)}>Sửa thông tin</Button><Button onClick={() => open && setOfferingFor(open)}>Thêm gói</Button></Space>}>
+        {open && <p className="muted">Điểm hẹn: {open.meetingPointVi ?? 'chưa có'}. Độ tuổi: {open.minAge === null ? 'chưa có' : open.minAge === 0 ? 'mọi lứa tuổi' : `từ ${open.minAge} tuổi`}.</p>}
         {!open?.offerings.length && <p>Chưa có gói nào. Thêm một gói để bắt đầu nhận đơn.</p>}
         {open?.offerings.map((offering) => (
           <section key={offering.id} className="offering">
             <h3>{offering.titleVi}</h3>
-            <p className="muted">Mỗi đơn từ {offering.minGuests} đến {offering.maxGuests}, sức chứa {offering.capacity} mỗi giờ</p>
+            <p className="muted">Mỗi đơn từ {offering.minGuests} đến {offering.maxGuests}, sức chứa {offering.capacity} mỗi giờ. {CANCELLATION[offering.cancellation]}. {offering.includesVi.length ? `Đã gồm: ${offering.includesVi.join(', ')}` : 'Chưa có danh sách đã gồm trong giá'}.</p>
             <div className="row">
               <strong>{formatVnd(offering.unitPriceVnd)}</strong>
               <Button onClick={() => { setPrice(offering.unitPriceVnd); setPricing(offering); }}>Sửa giá</Button>
+              <Button onClick={() => setDetailing(offering)}>Sửa điều kiện</Button>
               <span><Switch aria-label="Mở bán gói" checked={offering.active} onChange={(active) => act((token) => updateOffering(token, offering.id, { active }), 'Đã cập nhật gói')} /> {offering.active ? 'Đang mở bán' : 'Đang tạm dừng'}</span>
             </div>
             <SlotTable offering={offering} act={act} />
@@ -184,10 +173,33 @@ export default function ListingsPage({ run }: { run: Run }) {
       <Modal open={Boolean(offeringFor)} title={`Thêm gói cho ${offeringFor?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setOfferingFor(null)}
         onOk={async () => {
           const values = await offeringForm.validateFields().catch(() => null);
-          if (values && offeringFor && await act((token) => createOffering(token, offeringFor.id, values.offering), 'Đã thêm gói')) setOfferingFor(null);
+          if (values && offeringFor && await act((token) => createOffering(token, offeringFor.id, { ...values.offering, ...toTerms(values.offering) }), 'Đã thêm gói')) setOfferingFor(null);
         }}
       >
-        <Form form={offeringForm} layout="vertical" preserve={false} initialValues={{ offering: { minGuests: 1, maxGuests: 1 } }}><OfferingFields /></Form>
+        <Form form={offeringForm} layout="vertical" preserve={false} initialValues={{ offering: { minGuests: 1, maxGuests: 1, cancellation: 'FLEXIBLE' } }}><OfferingFields /></Form>
+      </Modal>
+
+      <Modal open={Boolean(visiting)} title={`Thông tin: ${visiting?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setVisiting(null)}
+        onOk={async () => {
+          const values = await visitForm.validateFields().catch(() => null);
+          if (values && visiting && await act((token) => updateListing(token, visiting.id, toVisit(values)), 'Đã lưu thông tin')) setVisiting(null);
+        }}
+      >
+        {visiting && <Form key={visiting.id} form={visitForm} layout="vertical" preserve={false} initialValues={visiting}><VisitFields /></Form>}
+      </Modal>
+
+      <Modal open={Boolean(detailing)} title={`Điều kiện: ${detailing?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" destroyOnHidden onCancel={() => setDetailing(null)}
+        onOk={async () => {
+          const values = await termsForm.validateFields().catch(() => null);
+          if (values && detailing && await act((token) => updateOffering(token, detailing.id, toTerms(values)), 'Đã lưu điều kiện gói')) setDetailing(null);
+        }}
+      >
+        {detailing && (
+          <Form key={detailing.id} form={termsForm} layout="vertical" preserve={false} initialValues={{ ...detailing, includesVi: detailing.includesVi.join('\n'), includesEn: detailing.includesEn.join('\n') }}>
+            <TermsFields />
+          </Form>
+        )}
+        <Typography.Text type="secondary">Đơn đã gửi giữ nguyên chính sách hủy cũ.</Typography.Text>
       </Modal>
 
       <Modal open={creating} title="Thêm dịch vụ" okText="Lưu nháp" cancelText="Đóng" destroyOnHidden onCancel={() => setCreating(false)}
@@ -196,13 +208,13 @@ export default function ListingsPage({ run }: { run: Run }) {
           if (!values) return;
           const { offering, ...listing } = values;
           const saved = await act(async (token) => {
-            const { id } = await createListing(token, listing);
-            await createOffering(token, id, offering);
+            const { id } = await createListing(token, { ...listing, ...toVisit(listing) });
+            await createOffering(token, id, { ...offering, ...toTerms(offering) });
           }, 'Đã lưu nháp. Thêm lịch rồi chuyển sang “Đang bán”.');
           if (saved) setCreating(false);
         }}
       >
-        <Form form={listingForm} layout="vertical" preserve={false} initialValues={{ category: 'TOUR', descriptionVi: '', descriptionEn: '', partnerRef: '', offering: { titleVi: 'Gói tiêu chuẩn', titleEn: 'Standard', minGuests: 1, maxGuests: 1 } }}>
+        <Form form={listingForm} layout="vertical" preserve={false} initialValues={{ category: 'TOUR', descriptionVi: '', descriptionEn: '', partnerRef: '', offering: { titleVi: 'Gói tiêu chuẩn', titleEn: 'Standard', minGuests: 1, maxGuests: 1, cancellation: 'FLEXIBLE' } }}>
           <Form.Item name="category" label="Danh mục" rules={required}>
             <Select options={(Object.keys(CATEGORY_LABELS) as Category[]).map((value) => ({ value, label: CATEGORY_LABELS[value] }))} />
           </Form.Item>
@@ -211,6 +223,7 @@ export default function ListingsPage({ run }: { run: Run }) {
           <Form.Item name="area" label="Khu vực" rules={required}><Input maxLength={80} /></Form.Item>
           <Form.Item name="descriptionVi" label="Mô tả (Việt)"><Input.TextArea rows={2} /></Form.Item>
           <Form.Item name="descriptionEn" label="Mô tả (Anh)"><Input.TextArea rows={2} /></Form.Item>
+          <VisitFields />
           <Form.Item name="partnerRef" label="Mã đối tác"><Input maxLength={80} /></Form.Item>
           <OfferingFields />
         </Form>

@@ -42,8 +42,9 @@ p {
   padding: 10px 16px;
 }
 
-.topbar strong {
-  font-size: 20px;
+.login img {
+  display: block;
+  margin-bottom: 20px;
 }
 
 .topbar nav {
