@@ -1,26 +1,47 @@
-# GOPU Public Web - Design Direction
+# GOPU - Design direction
 
-## Brand
+Applies to the public website. The operations portal uses the same colours through its Ant Design theme (`frontend/operations-portal/src/main.tsx`).
 
-- Use the supplied `public/brand/gopu-logo.png` as the source for the header and footer mark. Keep the original logo file unchanged.
-- Island teal `#087F78` is the primary action color. Logo blue remains inside the logo asset; do not introduce blue action buttons.
-- Light canvas `#F5F8F7`, white surfaces, deep ink `#132C32`, muted text `#52666A`, and borders `#DCE8E5`.
-- The supplied master logo has a white background, so this demo keeps one consistent light theme until a transparent or dark brand asset is available.
+## Idea
 
-## Typography
+The island is the interface. A map of Phu Quoc shows how many services each area has, and choosing an area filters the services. It appears on the home page and in the catalog. Everything around it stays quiet: white pages, ruled lists, few boxes.
 
-- Be Vietnam Pro, self-hosted by `next/font`, for Vietnamese and English content.
-- Headlines use weight 800 and controlled line length; body text uses relaxed line height.
-- Inputs and small labels remain readable at mobile sizes. Primary actions stay on one line.
+## Colour
 
-## Layout and Interaction
+Taken from the logo. Defined once in `app/globals.css`.
 
-- Keep the existing navigation and customer flows. Desktop uses a split hero; below 768px it becomes one column.
-- Make forms visibly labeled, with at least 44px touch targets and clear focus states.
-- Service and itinerary controls group related choices without truncating selected values.
-- Use restrained hover and press feedback. Respect reduced-motion settings.
-- Show source and update time for live weather, and label all sample prices and requests as demo content.
+| Token | Value | Use |
+| --- | --- | --- |
+| `ink` | `#0A2A43` | Text, strong rules, selected choices |
+| `deep` | `#0B5CB8` | Primary action and links |
+| `sea` | `#A9DDE4` | Home hero and map water |
+| `lagoon` | `#D8F2F1` | Quiet panels, photo placeholders |
+| `sun` | `#FFB21A` | Selected place on the map, ticket stub, step numbers |
+| `sand` | `#FFF1CF` | Notices, including the sample data label |
+| `leaf` | `#24683A` | Completed progress |
+| `alert` | `#B3261E` | Errors and cancelling |
 
-## Avoid
+One light theme only: the supplied logo has a white background. Keep `public/brand/gopu-logo.png` unchanged; the header shows a cropped view of it and `app/icon.png` is a resized crop.
 
-- Generic AI branding, decorative text over photography, neon glows, tiny controls, overlapping content, and unsupported claims about real availability or booking.
+## Type
+
+- **Phudu** (`heading`): page and section headings only. It draws on Vietnamese hand-painted signs, and its lowercase looks like capitals, so never use it for running text.
+- **Be Vietnam Pro**: everything else.
+- Both are self-hosted by `next/font` with Vietnamese glyphs.
+
+## Layout and interaction
+
+- Phones use a fixed bottom bar with the four main places; larger screens use the header.
+- Services are ruled lists with a photo, name, area and price. Avoid grids of identical cards.
+- Dialogs are bottom sheets on phones and centred panels on larger screens. The total and the main action stay visible.
+- Dates and times are tappable choices, not dropdowns.
+- Touch targets are at least 44px (map labels 40px), focus is visible, and reduced motion is respected.
+- Motion only answers an action.
+
+## Content
+
+- Never present unverified data as real: no invented ratings, partner counts, availability claims or contact details. Label sample data.
+- Show the source and time of forecasts. Give numbers, never a judgement such as "safe to swim".
+- When a service has only the generic beach picture, show its category icon instead (`components/ui/Thumb.tsx`).
+- The map outline is hand-simplified and must stay labelled as illustrative.
+- All interface strings live in `lib/i18n.ts`, in Vietnamese and English.

@@ -14,11 +14,13 @@ export type ListingDetail = Omit<Listing, 'offerings'> & { offerings: Array<Offe
 export type BookingStatus = 'AWAITING_DEPOSIT' | 'PAYMENT_SUBMITTED' | 'CONFIRMED' | 'EXPIRED' | 'PENDING_PARTNER' | 'ESCALATED' | 'CANCELLED' | 'SERVICE_DELIVERED' | 'COMPLETED';
 export type Booking = {
   id: string; status: BookingStatus; category: ListingCategory | null; titleVi: string | null; titleEn: string | null; startsAt: string | null;
-  quantity: number; totalPriceVnd: number | null; cancelReason: string | null; cancelledBy: 'CUSTOMER' | 'ADMIN' | null; createdAt: string;
+  quantity: number; totalPriceVnd: number | null; holdExpiresAt: string | null; cancelReason: string | null; cancelledBy: 'CUSTOMER' | 'ADMIN' | null; createdAt: string;
 };
 export type Profile = { customerId: string; displayName: string | null; preferredLocale: string; role: 'CUSTOMER' | 'ADMIN' };
 export type Session = { accessToken: string; expiresIn: number; customer: Profile };
 export type ListingQuery = { category?: ListingCategory; query?: string; area?: string; date?: string; guests?: string; minPriceVnd?: string; maxPriceVnd?: string };
+
+export const lowestPrice = (listing: Listing) => Math.min(...listing.offerings.map((offering) => offering.unitPriceVnd));
 
 /** `status` 0 means the service could not be reached at all. */
 export class ApiError extends Error {

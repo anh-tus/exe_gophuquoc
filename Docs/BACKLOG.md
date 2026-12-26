@@ -8,7 +8,7 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 
 - [x] **Nối public web với backend thật.** 2026-12-26.
       Danh mục, chi tiết, đăng nhập, đặt chỗ và đơn của tôi đều dùng API. Đặt chỗ đi qua `POST /v1/bookings/requests` theo ADR-003.
-- [ ] **Trang chủ và trợ lý AI đọc từ Supply.**
+- [ ] **Trợ lý AI và lịch trình đọc từ Supply.** (Trang chủ đã xong, 2026-12-26.)
       Hai phần này vẫn dùng `app/catalog.ts`; đổi giá hoặc ngừng bán trong trang quản trị chưa ảnh hưởng tới chúng.
 - [x] **Tự hết hạn đơn và trả chỗ.** 2026-12-26, `maintenance.service.ts` chạy mỗi phút.
 - [ ] **Outbox publisher và thông báo.**
@@ -53,4 +53,4 @@ Cập nhật: 2026-12-26. Danh sách này bổ sung cho `PROJECT_PLAN.md`: plan 
 
 ## Ghi chú i18n
 
-Public web tự nhận là song ngữ nhưng `home-landing.tsx` vẫn còn nhiều chuỗi tiếng Việt viết cứng; `lang` chỉ ảnh hưởng một phần màn hình. Phần đã tách (widget chat, toast, header) dùng `lib/i18n.ts`. Việc chuyển toàn bộ landing sang dictionary nên làm cùng lúc với việc nối API thật, vì nội dung sẽ đổi theo dữ liệu.
+**Đã xong 2026-12-26:** `home-landing.tsx` được thay bằng `components/home/Home.tsx`, chuỗi nằm trong `lib/i18n.ts`. Ghi chú cũ: public web tự nhận là song ngữ nhưng `home-landing.tsx` vẫn còn nhiều chuỗi tiếng Việt viết cứng; `lang` chỉ ảnh hưởng một phần màn hình. Phần đã tách (widget chat, toast, header) dùng `lib/i18n.ts`. Việc chuyển toàn bộ landing sang dictionary nên làm cùng lúc với việc nối API thật, vì nội dung sẽ đổi theo dữ liệu.

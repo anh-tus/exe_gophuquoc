@@ -11,7 +11,7 @@ Tài liệu cần đọc trước khi code: [`PROJECT_PLAN.md`](./PROJECT_PLAN.m
 | Phần | Trạng thái | Ghi chú |
 | --- | --- | --- |
 | `frontend/public-web` | **Đã có** | Trang chủ, danh mục, đăng nhập Google, đặt chỗ, đơn của tôi, wizard lịch trình, chat GOPU AI (Gemini), thời tiết Open-Meteo, tỷ giá USD/VND |
-| Dữ liệu dịch vụ trên web | **API thật, nội dung mẫu** | Danh mục đọc từ Supply. 15 dịch vụ seed có nhãn “Dữ liệu mẫu”. Thẻ ở trang chủ, trợ lý AI và nhà hàng vẫn dùng `app/catalog.ts` |
+| Dữ liệu dịch vụ trên web | **API thật, nội dung mẫu** | Danh mục đọc từ Supply. 15 dịch vụ seed có nhãn “Dữ liệu mẫu”. Trang chủ cũng đọc từ Supply; trợ lý AI, lịch trình và nhà hàng vẫn dùng `app/catalog.ts` |
 | Đặt chỗ trên web | **Đã có** | Yêu cầu giữ chỗ 2 giờ, admin xác nhận, khách trả trực tiếp đối tác. Xem `Docs/ADR-003-partner-direct-booking.md` |
 | `backend/identity-service` | **Đã có** | Firebase ID token → JWT nội bộ, `GET/PATCH /v1/auth/me`, quyền `ADMIN` theo danh sách email |
 | `backend/supply-service` | **Đã có** | Listing/offering/slot, số chỗ còn lại, hold có idempotency + transaction Serializable, API quản trị |

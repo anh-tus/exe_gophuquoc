@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseAssistantReply, sanitizeMessages } from './logic.ts';
-import { assistantCopy, assistantErrorText } from '../../../lib/i18n.ts';
+import { assistantCopy, assistantErrorText, bookingCopy, siteCopy } from '../../../lib/i18n.ts';
 
 const catalog = ['cano-an-thoi', 'com-nha-phu-quoc', 'khach-san-duong-dong', 'xe-san-bay', 'spa-duong-dong', 'giat-la-trung-tam', 'hai-san-bai-truong'];
 
@@ -155,5 +155,7 @@ test('copy: every assistant error code maps to a sentence in both languages', ()
 
 test('copy: VI and EN dictionaries expose the same keys so the UI cannot render undefined', () => {
   assert.deepEqual(Object.keys(assistantCopy.vi).sort(), Object.keys(assistantCopy.en).sort());
-  assert.equal(assistantCopy.vi.widgetQuick.length, assistantCopy.en.widgetQuick.length);
+  const shape = (value) => (Array.isArray(value) ? value.map(shape)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, shape(value[key])])) : typeof value);
+  for (const copy of [siteCopy, bookingCopy]) assert.deepEqual(shape(copy.vi), shape(copy.en));
 });

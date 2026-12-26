@@ -39,17 +39,18 @@ Một cửa địa phương đáng tin cậy để tìm, đặt và nhận hỗ 
 
 Đang có trong `frontend/public-web`:
 
-- Bốn màn hình của demo khách hàng: trang chủ, danh sách dịch vụ, lịch trình, yêu cầu (concierge request).
+- Bốn màn hình: khám phá (bản đồ đảo), dịch vụ, lịch trình, đơn của tôi.
+- Đăng nhập Google, gửi yêu cầu đặt chỗ có giữ tồn, theo dõi và hủy đơn; khách trả tiền trực tiếp cho nhà cung cấp.
 - Song ngữ Việt–Anh chuyển ngay trong phiên, không tải lại.
-- Bản đồ OpenStreetMap và dự báo Open-Meteo gọi trực tiếp, có hiển thị nguồn và trạng thái lỗi.
+- Bản đồ đảo minh họa để lọc theo khu vực; chỉ đường mở bằng Google Maps. Dự báo Open-Meteo gọi trực tiếp, có nguồn, giờ và trạng thái lỗi.
 - Trợ lý hội thoại và tạo lịch trình mẫu từ danh mục minh họa.
 - Next.js 15 + React 19 + Tailwind 4, chạy tại `localhost:3000` bằng `pnpm dev:web`.
 
-Chưa có và không được mô tả như đã có: đặt chỗ thật, giữ tồn, thanh toán, AI planner production, tích hợp nhà cung cấp, đăng nhập thật. Toàn bộ giá, dịch vụ, yêu cầu và lịch trình là dữ liệu minh họa lưu trong trình duyệt.
+Chưa có và không được mô tả như đã có: thanh toán qua GOPU, AI planner production, tích hợp nhà cung cấp, đặt bàn nhà hàng. Dịch vụ và giá trong Supply hiện là dữ liệu mẫu; lịch trình chỉ lưu trong trình duyệt.
 
 Ràng buộc kỹ thuật: hợp đồng API là OpenAPI `/v1` trong `packages/api-contracts`; mỗi backend service sở hữu schema riêng; không service nào đọc chéo database. Public web chỉ nối dữ liệu listing khi Supply Service sẵn sàng.
 
-Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trường dữ liệu listing, bộ lọc ưu tiên, chính sách hiển thị giá và phụ phí, cách tiếp nhận concierge request, luồng đăng nhập/booking, điều kiện pháp lý trước khi bật payment.
+Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trường dữ liệu listing, bộ lọc ưu tiên, chính sách hiển thị giá và phụ phí, cách tiếp nhận concierge request, điều kiện pháp lý trước khi bật payment.
 
 ## Brand Commitments
 
@@ -63,7 +64,7 @@ Chưa chốt (ghi nhận là quyết định mở, không tự quyết): trườ
 Chỉ có dữ liệu minh họa. Không có đối tác thật nào đã xác nhận tham gia, không có giá thật, không có ảnh do đối tác cung cấp, không có testimonial, case study, số liệu vận hành hay benchmark.
 
 - `public/island-hero.png`, `island-boat.png`, `island-transfer.png`: ảnh tạo riêng cho demo, chỉ mang tính minh họa.
-- `data/landing-data.ts`, `app/catalog.ts`: nội dung và giá minh họa.
+- `app/catalog.ts`: nội dung và giá minh họa.
 - Các con số trong `PROJECT_PLAN.md` (5 đối tác, 20 listing, 50 tài khoản, 10 booking hoàn thành) là **mục tiêu KPI**, chưa đạt. Không được trình bày như thành tích đã có.
 
 Mọi nội dung mới cần dữ liệu thật phải chờ nguồn thật; không tự sinh lời chứng thực, đánh giá, tên đối tác hay con số.

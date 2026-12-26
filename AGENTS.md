@@ -6,7 +6,7 @@
 
 Trạng thái thật của từng phần nằm ở bảng đầu `README.md`. Hai điểm dễ nhầm nhất:
 
-- Trang chủ, trợ lý AI và nhà hàng trên public web vẫn dùng `app/catalog.ts`; danh mục và đặt chỗ đã gọi backend.
+- Trợ lý AI, lịch trình và nhà hàng trên public web vẫn dùng `app/catalog.ts`; trang chủ, danh mục và đặt chỗ đã gọi backend.
 - `frontend/zalo-mini` chỉ là shell. `frontend/operations-portal` chỉ dành cho admin, chưa có tài khoản đối tác.
 
 Khoảng trống đã rà soát: `Docs/BACKLOG.md`. Quyết định về trợ lý AI: `Docs/ADR-002-ai-assistant-placement.md`.

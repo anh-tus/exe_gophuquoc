@@ -1,10 +1,6 @@
 /**
- * Shared copy for the assistant surfaces (full planner chat and the floating
- * mini widget). Both surfaces used to carry their own strings, which drifted:
- * the mini widget was Vietnamese-only while the planner was bilingual.
- *
- * Keep every user-facing string here instead of inline ternaries so a new
- * language is one object, not a hundred call sites.
+ * Every string shown on the website, in Vietnamese and English.
+ * Keep copy here instead of inline ternaries so a new language is one object.
  */
 import type { Lang } from '../app/catalog';
 
@@ -30,21 +26,6 @@ export type AssistantCopy = {
   failureAuth: string;
   failureProvider: string;
   failureRate: string;
-  widgetTitle: string;
-  widgetSubtitle: string;
-  widgetReset: string;
-  widgetExpand: string;
-  widgetClose: string;
-  widgetOpen: string;
-  widgetPlaceholder: string;
-  widgetLoading: string;
-  widgetWelcome: string;
-  widgetQuickLabel: string;
-  widgetQuick: readonly string[];
-  widgetError: string;
-  planReadyTitle: string;
-  planReadyBody: string;
-  planReadyCta: string;
 };
 
 export const assistantCopy: Record<Lang, AssistantCopy> = {
@@ -71,26 +52,6 @@ export const assistantCopy: Record<Lang, AssistantCopy> = {
     failureAuth: 'Gemini API key không hợp lệ hoặc chưa có quyền truy cập. Hãy tạo khóa Gemini trong Google AI Studio và cập nhật GEMINI_API_KEY trên máy chủ.',
     failureProvider: 'Gemini từ chối yêu cầu. Hãy kiểm tra tên model và quyền sử dụng API key trong cấu hình local.',
     failureRate: 'Bạn đang gửi hơi nhanh. Hãy chờ một chút rồi thử lại.',
-    widgetTitle: 'GOPU Smart Concierge',
-    widgetSubtitle: 'Trợ lý du lịch kết nối Gemini AI',
-    widgetReset: 'Bắt đầu lại hội thoại',
-    widgetExpand: 'Mở toàn màn hình AI Planner',
-    widgetClose: 'Đóng chat',
-    widgetOpen: 'Mở chat với GOPU AI',
-    widgetPlaceholder: 'Nhắn tin trò chuyện hoặc bảo AI lên lịch trình…',
-    widgetLoading: 'GOPU AI đang phân tích dữ liệu & lên lịch…',
-    widgetWelcome:
-      '👋 Chào bạn! Mình là GOPU AI. Bạn có thắc mắc gì về Phú Quốc không (thời tiết, món ăn ngon, điểm check-in…)? Cứ trò chuyện tự nhiên với mình nhé, khi nào bạn bảo lên lịch trình thì mình mới tạo kế hoạch chi tiết.',
-    widgetQuickLabel: 'Gợi ý câu hỏi nhanh:',
-    widgetQuick: [
-      'Thời tiết Phú Quốc mùa này thế nào?',
-      'Quán hải sản nào ngon ở Dương Đông?',
-      'Lên lịch trình 3N2Đ cho gia đình 4 người',
-    ],
-    widgetError: 'Chưa kết nối được GOPU AI. Tin nhắn của bạn vẫn ở đây để thử lại.',
-    planReadyTitle: 'Kế hoạch chi tiết đã sẵn sàng!',
-    planReadyBody: 'Xem timeline chi tiết từng giờ, bản đồ vệ tinh & bảng dự toán ngân sách minh bạch.',
-    planReadyCta: 'Xem toàn bộ lịch trình trên GOPU AI',
   },
   en: {
     heading: 'GOPU AI · Phu Quoc',
@@ -115,26 +76,6 @@ export const assistantCopy: Record<Lang, AssistantCopy> = {
     failureAuth: 'The Gemini API key is invalid or lacks access. Create a Gemini key in Google AI Studio and update GEMINI_API_KEY on the server.',
     failureProvider: 'Gemini rejected the request. Check the configured model and API key access on the local server.',
     failureRate: 'You are sending requests too quickly. Wait a moment and retry.',
-    widgetTitle: 'GOPU Smart Concierge',
-    widgetSubtitle: 'Travel assistant powered by Gemini AI',
-    widgetReset: 'Start the conversation over',
-    widgetExpand: 'Open the full AI Planner',
-    widgetClose: 'Close chat',
-    widgetOpen: 'Chat with GOPU AI',
-    widgetPlaceholder: 'Ask anything, or ask AI to build an itinerary…',
-    widgetLoading: 'GOPU AI is reading the catalog and planning…',
-    widgetWelcome:
-      '👋 Hi! I’m GOPU AI. Ask me anything about Phu Quoc — weather, food, photo spots. Chat freely; I only build a detailed plan when you ask for one.',
-    widgetQuickLabel: 'Quick questions:',
-    widgetQuick: [
-      'What is the weather like in Phu Quoc this season?',
-      'Which seafood places are good in Duong Dong?',
-      'Plan a 3-day trip for a family of four',
-    ],
-    widgetError: 'GOPU AI could not be reached. Your message is still here so you can retry.',
-    planReadyTitle: 'Your detailed plan is ready!',
-    planReadyBody: 'See the hour-by-hour timeline, satellite map and a transparent budget estimate.',
-    planReadyCta: 'Open the full itinerary in GOPU AI',
   },
 };
 
@@ -176,20 +117,20 @@ const bookingVi = {
   retry: 'Thử lại',
   unreachable: 'Chưa kết nối được máy chủ GOPU. Hãy thử lại sau ít phút.',
   catalog: {
-    title: 'Dịch vụ cho hành trình đảo ngọc',
+    title: 'Tìm dịch vụ',
     intro: 'Tìm dịch vụ, xem lịch còn chỗ và gửi yêu cầu đặt. Bạn thanh toán trực tiếp cho nhà cung cấp.',
     search: 'Tìm theo tên hoặc mô tả', category: 'Danh mục', allCategories: 'Tất cả danh mục', area: 'Khu vực', allAreas: 'Toàn đảo Phú Quốc',
     price: 'Mức giá', anyPrice: 'Mọi mức giá', under: 'Dưới 500.000 ₫', middle: '500.000 ₫ – 1 triệu', above: 'Trên 1 triệu',
     date: 'Ngày sử dụng', guests: 'Số lượng', reset: 'Đặt lại', sort: 'Sắp xếp', newest: 'Mới nhất', cheap: 'Giá tăng dần', expensive: 'Giá giảm dần',
-    found: (count: number) => `${count} dịch vụ phù hợp`, empty: 'Không có dịch vụ nào khớp bộ lọc.', ask: 'Hỏi GOPU AI', view: 'Xem & đặt',
+    found: (count: number) => `${count} dịch vụ phù hợp`, empty: 'Không có dịch vụ nào khớp bộ lọc.', ask: 'Thêm vào lịch', view: 'Xem & đặt',
     map: 'Vị trí', directions: 'Mở Google Maps', showOnMap: 'Xem vị trí',
   },
   dialog: {
-    offering: 'Gói dịch vụ', date: 'Ngày', time: 'Giờ', remaining: (count: number) => `còn ${count}`, noSlots: 'Dịch vụ này hiện chưa có lịch trống.',
+    offering: 'Gói dịch vụ', less: 'Giảm', more: 'Tăng', date: 'Ngày', time: 'Giờ', remaining: (count: number) => `còn ${count}`, noSlots: 'Dịch vụ này hiện chưa có lịch trống.',
     limit: (min: number, max: number) => `từ ${min} đến ${max}`, name: 'Họ tên người liên hệ', phone: 'Số điện thoại / Zalo', note: 'Ghi chú (không bắt buộc)',
     total: 'Tổng dự kiến', pay: 'Trả trực tiếp cho nhà cung cấp, GOPU chưa thu tiền.', privacy: 'Thông tin liên hệ chỉ dùng để xác nhận đơn này.',
     cancellation: 'Có thể hủy trên web trước giờ bắt đầu.',
-    submit: 'Gửi yêu cầu đặt', submitting: 'Đang gửi…', signIn: 'Đăng nhập Google để đặt', notFound: 'Dịch vụ này không còn được bán.',
+    submit: 'Gửi yêu cầu đặt', submitting: 'Đang gửi…', signIn: 'Đăng nhập để đặt', notFound: 'Dịch vụ này không còn được bán.',
     doneTitle: 'Đã gửi yêu cầu', doneBody: 'GOPU đang giữ chỗ cho bạn trong tối đa 2 giờ để chờ xác nhận. Đơn chỉ chắc chắn khi chuyển sang “Đã xác nhận”.', viewBookings: 'Xem đơn của tôi',
   },
   account: {
@@ -197,6 +138,7 @@ const bookingVi = {
   },
   bookings: {
     title: 'Đơn của tôi', intro: 'Theo dõi các yêu cầu đặt dịch vụ của bạn.', signedOut: 'Đăng nhập để xem đơn của bạn.', empty: 'Bạn chưa có đơn nào.', explore: 'Khám phá dịch vụ',
+    steps: ['Đã gửi', 'Đã xác nhận', 'Đã sử dụng'], heldUntil: (time: string) => `Đang giữ chỗ đến ${time}.`,
     code: 'Mã đơn', cancel: 'Hủy đơn', cancelAsk: 'Hủy đơn này?', cancelYes: 'Xác nhận hủy', cancelNo: 'Giữ đơn', cancelled: 'Đã hủy đơn.', reason: 'Lý do', concierge: 'Yêu cầu hỗ trợ', refresh: 'Tải lại',
   },
   statuses: {
@@ -227,20 +169,20 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
     retry: 'Try again',
     unreachable: 'The GOPU server cannot be reached. Please try again in a few minutes.',
     catalog: {
-      title: 'Services for your island trip',
+      title: 'Find a service',
       intro: 'Find a service, check open times and send a booking request. You pay the provider directly.',
       search: 'Search by name or description', category: 'Category', allCategories: 'All categories', area: 'Area', allAreas: 'All of Phu Quoc',
       price: 'Price', anyPrice: 'Any price', under: 'Under 500,000 ₫', middle: '500,000 ₫ – 1 million', above: 'Over 1 million',
       date: 'Date', guests: 'Quantity', reset: 'Reset', sort: 'Sort', newest: 'Newest', cheap: 'Price: low to high', expensive: 'Price: high to low',
-      found: (count: number) => `${count} matching ${count === 1 ? 'service' : 'services'}`, empty: 'No service matches these filters.', ask: 'Ask GOPU AI', view: 'View & book',
+      found: (count: number) => `${count} matching ${count === 1 ? 'service' : 'services'}`, empty: 'No service matches these filters.', ask: 'Add to plan', view: 'View & book',
       map: 'Location', directions: 'Open Google Maps', showOnMap: 'Show location',
     },
     dialog: {
-      offering: 'Package', date: 'Date', time: 'Time', remaining: (count: number) => `${count} left`, noSlots: 'This service has no open times right now.',
+      offering: 'Package', less: 'Decrease', more: 'Increase', date: 'Date', time: 'Time', remaining: (count: number) => `${count} left`, noSlots: 'This service has no open times right now.',
       limit: (min: number, max: number) => `${min} to ${max}`, name: 'Contact name', phone: 'Phone / Zalo', note: 'Note (optional)',
       total: 'Estimated total', pay: 'Pay the provider directly. GOPU does not charge you.', privacy: 'Contact details are only used to confirm this booking.',
       cancellation: 'You can cancel here before the start time.',
-      submit: 'Send booking request', submitting: 'Sending…', signIn: 'Sign in with Google to book', notFound: 'This service is no longer available.',
+      submit: 'Send booking request', submitting: 'Sending…', signIn: 'Sign in to book', notFound: 'This service is no longer available.',
       doneTitle: 'Request sent', doneBody: 'GOPU is holding your places for up to 2 hours while it is confirmed. The booking is only final once it shows “Confirmed”.', viewBookings: 'View my bookings',
     },
     account: {
@@ -248,6 +190,7 @@ export const bookingCopy: Record<'vi' | 'en', BookingCopy> = {
     },
     bookings: {
       title: 'My bookings', intro: 'Follow your booking requests.', signedOut: 'Sign in to see your bookings.', empty: 'You have no bookings yet.', explore: 'Explore services',
+      steps: ['Sent', 'Confirmed', 'Used'], heldUntil: (time: string) => `Your places are held until ${time}.`,
       code: 'Booking code', cancel: 'Cancel booking', cancelAsk: 'Cancel this booking?', cancelYes: 'Yes, cancel', cancelNo: 'Keep it', cancelled: 'Booking cancelled.', reason: 'Reason', concierge: 'Support request', refresh: 'Refresh',
     },
     statuses: {
@@ -271,3 +214,80 @@ export function serviceErrorText(status: number | undefined, copy: BookingCopy):
   if (status === 401) return copy.errors.unauthorized;
   return copy.errors.other;
 }
+
+const siteVi = {
+  nav: { home: 'Khám phá', services: 'Dịch vụ', itinerary: 'Lịch trình', requests: 'Đơn của tôi', main: 'Điều hướng chính', language: 'Ngôn ngữ', skip: 'Đến nội dung chính' },
+  map: { label: 'Chọn khu vực trên bản đồ Phú Quốc', area: (name: string, count: number) => `${name}, ${count} dịch vụ`, illustrative: 'Bản đồ minh họa, không dùng để dẫn đường.' },
+  home: {
+    title: 'Hôm nay bạn đi đâu trên đảo?',
+    intro: 'Chọn một khu vực trên bản đồ để xem tour, xe, chỗ ở và spa quanh đó, rồi gửi yêu cầu đặt.',
+    search: 'Bạn cần gì? Ví dụ: cano, xe máy, spa', submit: 'Tìm',
+    sea: 'Biển lúc này', wave: 'sóng', wind: 'gió', air: 'trời', seaLoading: 'Đang xem biển…', seaError: 'Chưa lấy được dự báo biển.', seaSource: (time: string) => `Dự báo Open-Meteo lúc ${time}`,
+    board: 'Dịch vụ trên đảo', boardIn: (area: string) => `Quanh ${area}`, clear: 'Xem cả đảo', all: 'Tìm và lọc tất cả dịch vụ',
+    sampleNote: 'Các dịch vụ, giá và lịch đang hiển thị là dữ liệu mẫu, chưa được nhà cung cấp xác minh.',
+    emptyArea: 'Chưa có dịch vụ nào ở khu vực này.',
+    planTitle: 'Chưa biết sắp xếp ngày đi thế nào?', planBody: 'Kể số ngày, số người và ngân sách. GOPU AI gợi ý lịch theo từng buổi, bạn sửa lại tùy ý.',
+    planPlaceholder: 'Ví dụ: 3 ngày, 4 người, 12 triệu, thích biển', planSubmit: 'Lên lịch',
+    planIdeas: ['Gia đình 4 người, 3 ngày, ngân sách 12 triệu', 'Hai người, 2 ngày, nghỉ ngơi ven biển'],
+    food: 'Ăn gì trên đảo', foodBody: 'Gợi ý để tham khảo. GOPU chưa nhận đặt bàn; giá và ảnh là minh họa.',
+    how: 'Đặt dịch vụ thế nào',
+    steps: [
+      { title: 'Chọn giờ còn chỗ', body: 'Gửi yêu cầu kèm số điện thoại hoặc Zalo.' },
+      { title: 'Chờ GOPU xác nhận', body: 'Chỗ được giữ tối đa 2 giờ. Bạn xem kết quả ở mục Đơn của tôi.' },
+      { title: 'Trả tiền cho nhà cung cấp', body: 'Thanh toán trực tiếp khi dùng dịch vụ. GOPU chưa thu tiền.' },
+    ],
+  },
+  footer: { about: 'GOPU là đồ án khởi nghiệp của sinh viên, đang thử nghiệm tại Phú Quốc.', map: 'Bản đồ minh họa. Dự báo từ Open-Meteo.' },
+  planner: {
+    title: 'Lịch trình của bạn', heading: 'Hỏi GOPU AI', sampleTitle: 'Lịch trình mẫu Phú Quốc', sampleMade: 'Đã tạo lịch trình mẫu từ danh mục minh họa.',
+    empty: 'Chưa có lịch trình', emptyBody: 'Nhắn cho GOPU AI, hoặc chọn các mục trên rồi tạo một lịch trình mẫu để sửa dần.',
+    days: 'Số ngày', guests: 'Số khách', interest: 'Sở thích', budget: 'Ngân sách', interests: { mixed: 'Mỗi thứ một ít', beach: 'Biển và đảo', calm: 'Nghỉ dưỡng' },
+    generate: 'Tạo lịch trình mẫu', total: 'Chi phí ước tính', overBudget: 'Vượt ngân sách', note: 'Giá tham khảo. Giờ hoạt động và chỗ trống cần được xác nhận khi đặt.',
+    day: (day: number) => `Ngày ${day}`, noActivity: 'Ngày này chưa có hoạt động.', minutes: 'phút',
+    book: 'Đặt', info: 'Xem', replace: 'Đổi', remove: 'Xóa', logistics: 'Di chuyển', tips: 'Chuẩn bị',
+    save: 'Lưu trên máy này', saved: 'Đã lưu trên trình duyệt này.', copy: 'Sao chép lịch trình', copied: 'Đã sao chép lịch trình.', copyFailed: 'Trình duyệt không cho sao chép.',
+    results: 'Gợi ý phù hợp', backToPlan: 'Quay lại lịch trình', noResults: 'Không tìm thấy dịch vụ phù hợp trong danh mục.', ask: (title: string) => `Thêm dịch vụ "${title}" vào lịch trình`,
+    periods: { morning: 'Sáng', lunch: 'Trưa', afternoon: 'Chiều', evening: 'Tối' },
+  },
+};
+
+export type SiteCopy = typeof siteVi;
+
+export const siteCopy: Record<Lang, SiteCopy> = {
+  vi: siteVi,
+  en: {
+    nav: { home: 'Explore', services: 'Services', itinerary: 'Itinerary', requests: 'My bookings', main: 'Main navigation', language: 'Language', skip: 'Skip to main content' },
+    map: { label: 'Choose an area on the Phu Quoc map', area: (name: string, count: number) => `${name}, ${count} ${count === 1 ? 'service' : 'services'}`, illustrative: 'Illustrative map, not for navigation.' },
+    home: {
+      title: 'Where on the island today?',
+      intro: 'Pick an area on the map to see tours, rides, stays and spas nearby, then send a booking request.',
+      search: 'What do you need? Try boat, scooter or spa', submit: 'Search',
+      sea: 'At sea now', wave: 'waves', wind: 'wind', air: 'air', seaLoading: 'Checking the sea…', seaError: 'The sea forecast is unavailable.', seaSource: (time: string) => `Open-Meteo forecast at ${time}`,
+      board: 'Services on the island', boardIn: (area: string) => `Around ${area}`, clear: 'Show the whole island', all: 'Search and filter all services',
+      sampleNote: 'The services, prices and times shown are sample data and are not verified by providers.',
+      emptyArea: 'There are no services in this area yet.',
+      planTitle: 'Not sure how to fill your days?', planBody: 'Share your days, group size and budget. GOPU AI suggests a plan for each part of the day, and you change what you like.',
+      planPlaceholder: 'For example: 3 days, 4 people, 12 million VND, beaches', planSubmit: 'Plan my trip',
+      planIdeas: ['Family of 4, 3 days, 12 million VND', 'Two people, 2 slow days by the beach'],
+      food: 'Where to eat', foodBody: 'Ideas only. GOPU does not take table reservations yet; prices and photos are illustrative.',
+      how: 'How booking works',
+      steps: [
+        { title: 'Pick an open time', body: 'Send a request with your phone or Zalo number.' },
+        { title: 'Wait for GOPU to confirm', body: 'Your places are held for up to 2 hours. See the answer in My bookings.' },
+        { title: 'Pay the provider', body: 'You pay directly when you use the service. GOPU does not charge you.' },
+      ],
+    },
+    footer: { about: 'GOPU is a student startup project on trial in Phu Quoc.', map: 'Illustrative map. Forecast by Open-Meteo.' },
+    planner: {
+      title: 'Your itinerary', heading: 'Ask GOPU AI', sampleTitle: 'Sample Phu Quoc itinerary', sampleMade: 'Sample plan created from the demo catalog.',
+      empty: 'No itinerary yet', emptyBody: 'Message GOPU AI, or set the options above and create a sample plan to edit.',
+      days: 'Days', guests: 'Guests', interest: 'Interests', budget: 'Budget', interests: { mixed: 'A bit of everything', beach: 'Sea and islands', calm: 'Rest and wellness' },
+      generate: 'Create sample plan', total: 'Estimated cost', overBudget: 'Over budget', note: 'Reference prices. Opening hours and places are confirmed when you book.',
+      day: (day: number) => `Day ${day}`, noActivity: 'Nothing planned for this day.', minutes: 'min',
+      book: 'Book', info: 'View', replace: 'Swap', remove: 'Remove', logistics: 'Getting there', tips: 'Prepare',
+      save: 'Save on this device', saved: 'Saved in this browser.', copy: 'Copy itinerary', copied: 'Itinerary copied.', copyFailed: 'The browser did not allow copying.',
+      results: 'Matching services', backToPlan: 'Back to itinerary', noResults: 'No matching service was found in the catalog.', ask: (title: string) => `Add "${title}" to my itinerary`,
+      periods: { morning: 'Morning', lunch: 'Lunch', afternoon: 'Afternoon', evening: 'Evening' },
+    },
+  },
+};

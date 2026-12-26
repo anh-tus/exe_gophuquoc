@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, App, Button, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import {
   CATEGORY_LABELS, createListing, createOffering, errorText, formatDateTime, formatVnd, listListings, saveSlot, updateListing, updateOffering,
   type Category, type Listing, type ListingStatus, type NewListing, type NewOffering, type Offering, type Slot,
@@ -78,6 +78,8 @@ export default function ListingsPage({ run }: { run: Run }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
   const [offeringFor, setOfferingFor] = useState<Listing | null>(null);
   const [pricing, setPricing] = useState<Offering | null>(null);
   const [price, setPrice] = useState<number | null>(null);
@@ -111,48 +113,26 @@ export default function ListingsPage({ run }: { run: Run }) {
     return ok;
   };
 
+  // Read from the list, so the drawer follows every reload.
+  const open = listings.find((listing) => listing.id === openId);
+  const needle = search.trim().toLocaleLowerCase('vi');
+  const shown = listings.filter((listing) => `${listing.titleVi} ${listing.area}`.toLocaleLowerCase('vi').includes(needle));
+
   return (
-    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Button type="primary" onClick={() => setCreating(true)}>Thêm dịch vụ</Button>
-      {error && <Alert type="error" showIcon message={error} />}
+    <>
+      <div className="page-head">
+        <h1>Dịch vụ và lịch</h1>
+        <Button type="primary" onClick={() => setCreating(true)}>Thêm dịch vụ</Button>
+      </div>
+      <Input.Search allowClear aria-label="Tìm dịch vụ" placeholder="Tìm theo tên hoặc khu vực" value={search} onChange={(event) => setSearch(event.target.value)} style={{ maxWidth: 360, marginBottom: 16 }} />
+      {error && <Alert style={{ marginBottom: 16 }} type="error" showIcon message={error} />}
       <Table<Listing>
         rowKey="id"
         loading={loading}
-        dataSource={listings}
-        scroll={{ x: 800 }}
+        dataSource={shown}
+        scroll={{ x: 760 }}
+        locale={{ emptyText: needle ? 'Không có dịch vụ nào khớp' : 'Chưa có dịch vụ nào' }}
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
-        expandable={{
-          expandedRowRender: (listing) => (
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Table<Offering>
-                size="small"
-                rowKey="id"
-                pagination={false}
-                dataSource={listing.offerings}
-                locale={{ emptyText: 'Chưa có gói nào' }}
-                expandable={{ expandedRowRender: (offering) => <SlotTable offering={offering} act={act} /> }}
-                columns={[
-                  { title: 'Gói', dataIndex: 'titleVi' },
-                  {
-                    title: 'Giá',
-                    render: (_, offering) => (
-                      <Space>
-                        {formatVnd(offering.unitPriceVnd)}
-                        <Button size="small" onClick={() => { setPrice(offering.unitPriceVnd); setPricing(offering); }}>Sửa giá</Button>
-                      </Space>
-                    ),
-                  },
-                  { title: 'Mỗi đơn', render: (_, offering) => `${offering.minGuests}–${offering.maxGuests}` },
-                  {
-                    title: 'Mở bán',
-                    render: (_, offering) => <Switch aria-label="Mở bán gói" checked={offering.active} onChange={(active) => act((token) => updateOffering(token, offering.id, { active }), 'Đã cập nhật gói')} />,
-                  },
-                ]}
-              />
-              <Button size="small" onClick={() => setOfferingFor(listing)}>Thêm gói</Button>
-            </Space>
-          ),
-        }}
         columns={[
           {
             title: 'Dịch vụ',
@@ -172,8 +152,25 @@ export default function ListingsPage({ run }: { run: Run }) {
               />
             ),
           },
+          { title: 'Gói', align: 'right', render: (_, listing) => <Button aria-label={`Gói và lịch của ${listing.titleVi}`} onClick={() => setOpenId(listing.id)}>{listing.offerings.length} gói, xem lịch</Button> },
         ]}
       />
+
+      <Drawer open={Boolean(open)} width={640} title={open?.titleVi} onClose={() => setOpenId(null)} extra={<Button onClick={() => open && setOfferingFor(open)}>Thêm gói</Button>}>
+        {!open?.offerings.length && <p>Chưa có gói nào. Thêm một gói để bắt đầu nhận đơn.</p>}
+        {open?.offerings.map((offering) => (
+          <section key={offering.id} className="offering">
+            <h3>{offering.titleVi}</h3>
+            <p className="muted">Mỗi đơn từ {offering.minGuests} đến {offering.maxGuests}, sức chứa {offering.capacity} mỗi giờ</p>
+            <div className="row">
+              <strong>{formatVnd(offering.unitPriceVnd)}</strong>
+              <Button onClick={() => { setPrice(offering.unitPriceVnd); setPricing(offering); }}>Sửa giá</Button>
+              <span><Switch aria-label="Mở bán gói" checked={offering.active} onChange={(active) => act((token) => updateOffering(token, offering.id, { active }), 'Đã cập nhật gói')} /> {offering.active ? 'Đang mở bán' : 'Đang tạm dừng'}</span>
+            </div>
+            <SlotTable offering={offering} act={act} />
+          </section>
+        ))}
+      </Drawer>
 
       <Modal open={Boolean(pricing)} title={`Giá: ${pricing?.titleVi ?? ''}`} okText="Lưu" cancelText="Đóng" okButtonProps={{ disabled: price === null }} onCancel={() => setPricing(null)}
         onOk={async () => {
@@ -218,6 +215,6 @@ export default function ListingsPage({ run }: { run: Run }) {
           <OfferingFields />
         </Form>
       </Modal>
-    </Space>
+    </>
   );
 }

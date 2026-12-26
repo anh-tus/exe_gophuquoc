@@ -91,4 +91,6 @@ export const saveSlot = (token: string, offeringId: string, body: { dateTime: st
 
 const timeZone = 'Asia/Ho_Chi_Minh';
 export const formatVnd = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`;
+export const formatTime = (iso: string) => new Intl.DateTimeFormat('vi-VN', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+export const formatDay = (iso: string) => new Intl.DateTimeFormat('vi-VN', { timeZone, weekday: 'long', day: 'numeric', month: 'numeric' }).format(new Date(iso));
 export const formatDateTime = (iso: string) => new Intl.DateTimeFormat('vi-VN', { timeZone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));

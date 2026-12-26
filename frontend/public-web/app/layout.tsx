@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Be_Vietnam_Pro } from 'next/font/google';
+import { Be_Vietnam_Pro, Phudu } from 'next/font/google';
 import './globals.css';
 import ExtensionCleaner from '../components/ui/ExtensionCleaner';
 import AuthProvider from '../lib/auth';
@@ -7,10 +7,13 @@ import ToastProvider from '../components/ui/Toast';
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '600', '700'],
   display: 'swap',
-  variable: '--font-be-vietnam-pro',
+  variable: '--font-body',
 });
+
+/** Drawn from Vietnamese hand-painted signs; used for large headings only. */
+const phudu = Phudu({ subsets: ['latin', 'vietnamese'], display: 'swap', variable: '--font-heading' });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://gopu.vn'),
@@ -37,13 +40,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#087f78',
+  themeColor: '#a9dde4',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const isDev = process.env.NODE_ENV === 'development';
   return (
-    <html lang="vi" className={beVietnamPro.variable} suppressHydrationWarning={isDev}>
+    <html lang="vi" className={`${beVietnamPro.variable} ${phudu.variable}`} suppressHydrationWarning={isDev}>
       <body suppressHydrationWarning={isDev}>
         <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
         {/* Browser extensions inject attributes that break hydration in dev only. */}

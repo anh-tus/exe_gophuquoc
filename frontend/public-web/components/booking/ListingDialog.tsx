@@ -5,19 +5,19 @@ import Image from 'next/image';
 import type { Lang } from '../../app/catalog';
 import { ApiError, fetchListing, requestBooking, type Booking, type ListingDetail } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { formatDay, formatTime, formatVnd, islandDate } from '../../lib/format';
+import { formatDayParts, formatTime, formatVnd, islandDate } from '../../lib/format';
 import { bookingCopy, serviceErrorText } from '../../lib/i18n';
+import Dialog from '../ui/Dialog';
+import Icon from '../ui/Icon';
 
 type Props = { listingId: string; lang: Lang; onClose: () => void; onViewBookings: () => void };
 
-const field = 'w-full min-h-11 px-3 py-2 rounded-xl border border-gray-300 bg-white text-base sm:text-sm focus:outline-none focus:border-[#087f78] focus:ring-1 focus:ring-[#087f78]';
-const label = 'block text-sm font-semibold text-gray-700 mb-1';
-const primary = 'w-full min-h-11 px-5 rounded-xl bg-[#087f78] hover:bg-[#066862] text-white text-sm font-bold transition-colors disabled:opacity-60';
+const label = 'mb-1.5 block font-bold';
+const choice = 'relative cursor-pointer rounded-xl border-[1.5px] border-[#8fa9bc] text-center hover:bg-mist has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-deep';
 
 export default function ListingDialog({ listingId, lang, onClose, onViewBookings }: Props) {
   const t = bookingCopy[lang];
   const auth = useAuth();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const [loadError, setLoadError] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
@@ -33,10 +33,6 @@ export default function ListingDialog({ listingId, lang, onClose, onViewBookings
   const [created, setCreated] = useState<Booking | null>(null);
   // Same details → same key, so a retry after a lost response cannot book twice.
   const attempt = useRef({ body: '', key: '' });
-
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -66,11 +62,13 @@ export default function ListingDialog({ listingId, lang, onClose, onViewBookings
   const slot = times.find((item) => item.dateTime === startsAt) ?? times[0];
   const min = offering?.minGuests ?? 1;
   const max = Math.min(offering?.maxGuests ?? 1, slot?.remaining ?? 1);
+  // Changing the time can lower the limit; what is shown is always what is sent.
+  const amount = Math.min(Math.max(quantity, min), max);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!offering || !slot || sending) return;
-    const body = { offeringId: offering.id, startsAt: slot.dateTime, quantity, contactName: name.trim(), contactPhone: phone.trim(), note: note.trim() };
+    const body = { offeringId: offering.id, startsAt: slot.dateTime, quantity: amount, contactName: name.trim(), contactPhone: phone.trim(), note: note.trim() };
     const serialized = JSON.stringify(body);
     if (attempt.current.body !== serialized) attempt.current = { body: serialized, key: crypto.randomUUID() };
     setSending(true);
@@ -91,130 +89,136 @@ export default function ListingDialog({ listingId, lang, onClose, onViewBookings
     auth.signIn().catch(() => setError(t.account.failed));
   };
 
-  const title = listing ? (lang === 'vi' ? listing.titleVi : listing.titleEn) : t.loading;
+  const title = listing ? (lang === 'vi' ? listing.titleVi : listing.titleEn) : loadError === null ? t.loading : t.errors.other;
+
+  if (created) {
+    return (
+      <Dialog labelledBy="listing-dialog-title" closeLabel={t.close} onClose={onClose}>
+        <div className="bg-lagoon p-5 pt-10 sm:p-8 sm:pt-12" role="status">
+          <h2 id="listing-dialog-title" className="heading text-4xl">{t.dialog.doneTitle}</h2>
+          <p className="mt-3">{t.dialog.doneBody}</p>
+          <p className="mt-4">{t.bookings.code} <strong className="tabular-nums">{created.id.slice(0, 8).toUpperCase()}</strong></p>
+          <button type="button" className="btn btn-primary mt-6 w-full" onClick={onViewBookings}>{t.dialog.viewBookings}</button>
+        </div>
+      </Dialog>
+    );
+  }
 
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      onMouseDown={(event) => event.target === event.currentTarget && dialog.current?.close()}
-      aria-labelledby="listing-dialog-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-black/60"
-    >
-      <button type="button" onClick={() => dialog.current?.close()} aria-label={t.close} className="absolute top-3 right-3 z-10 w-11 h-11 rounded-full bg-white/95 text-gray-700 font-bold shadow-md">
-        ✕
-      </button>
-      {listing?.imageUrl && !created && (
-        <div className="relative h-44 bg-gray-100">
-          <Image src={listing.imageUrl} alt="" fill sizes="512px" unoptimized={!listing.imageUrl.startsWith('/')} className="object-cover" />
+    <Dialog labelledBy="listing-dialog-title" closeLabel={t.close} onClose={onClose}>
+      {listing?.imageUrl && (
+        <div className="relative h-36 bg-lagoon sm:h-52">
+          <Image src={listing.imageUrl} alt="" fill sizes="576px" unoptimized={!listing.imageUrl.startsWith('/')} className="object-cover" />
         </div>
       )}
-      <div className="p-6">
-        <h2 id="listing-dialog-title" className="text-xl font-extrabold text-gray-900 pr-10">
-          {created ? t.dialog.doneTitle : loadError === null || listing ? title : t.errors.other}
-        </h2>
+      <div className="p-5 pb-0 sm:p-7 sm:pb-0">
+        <h2 id="listing-dialog-title" className={`heading text-3xl ${listing?.imageUrl ? '' : 'pr-12'}`}>{title}</h2>
 
         {loadError !== null && !listing && (
-          <div role="alert" className="mt-4 space-y-3">
-            <p className="text-sm text-gray-700">{loadError === 404 ? t.dialog.notFound : serviceErrorText(loadError, t)}</p>
-            {loadError !== 404 && (
-              <button type="button" className={primary} onClick={() => setReload((value) => value + 1)}>{t.retry}</button>
-            )}
+          <div role="alert" className="mt-4 space-y-4 pb-7">
+            <p>{loadError === 404 ? t.dialog.notFound : serviceErrorText(loadError, t)}</p>
+            {loadError !== 404 && <button type="button" className="btn btn-primary w-full" onClick={() => setReload((value) => value + 1)}>{t.retry}</button>}
           </div>
         )}
 
-        {created && (
-          <div className="mt-3 space-y-4" role="status">
-            <p className="text-sm leading-relaxed text-gray-700">{t.dialog.doneBody}</p>
-            <p className="text-sm text-gray-700">{t.bookings.code}: <strong>{created.id.slice(0, 8).toUpperCase()}</strong></p>
-            <button type="button" className={primary} onClick={onViewBookings}>{t.dialog.viewBookings}</button>
-          </div>
-        )}
-
-        {listing && !created && (
+        {listing && (
           <>
-            <p className="mt-1 text-sm text-gray-600">{t.categories[listing.category]} · {listing.area}</p>
-            <p className="mt-3 text-sm leading-relaxed text-gray-700">{lang === 'vi' ? listing.descriptionVi : listing.descriptionEn}</p>
-            {listing.partnerRef === 'DEMO' && (
-              <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">{t.sampleNote}</p>
+            <p className="mt-1 text-muted">{listing.area}</p>
+            <p className="mt-3">{lang === 'vi' ? listing.descriptionVi : listing.descriptionEn}</p>
+            {listing.latitude !== null && listing.longitude !== null && (
+              <a className="inline-flex min-h-11 items-center font-semibold text-deep underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${listing.latitude}%2C${listing.longitude}`}>
+                {t.catalog.directions}
+              </a>
             )}
+            {listing.partnerRef === 'DEMO' && <p className="mt-2 rounded-xl bg-sand px-4 py-3 text-sm">{t.sampleNote}</p>}
 
             {listing.offerings.length > 1 && (
               <div className="mt-5">
                 <label className={label} htmlFor="booking-offering">{t.dialog.offering}</label>
-                <select id="booking-offering" className={field} value={offeringId} onChange={(event) => setOfferingId(event.target.value)}>
-                  {listing.offerings.map((item) => (
-                    <option key={item.id} value={item.id}>{lang === 'vi' ? item.titleVi : item.titleEn} · {formatVnd(item.unitPriceVnd)}</option>
-                  ))}
+                <select id="booking-offering" className="field" value={offeringId} onChange={(event) => setOfferingId(event.target.value)}>
+                  {listing.offerings.map((item) => <option key={item.id} value={item.id}>{lang === 'vi' ? item.titleVi : item.titleEn}, {formatVnd(item.unitPriceVnd)}</option>)}
                 </select>
               </div>
             )}
 
             {!offering || !slot ? (
-              <p className="mt-5 text-sm font-semibold text-gray-700">{t.dialog.noSlots}</p>
+              <p className="mt-5 pb-7 font-semibold">{t.dialog.noSlots}</p>
             ) : (
-              <form onSubmit={submit} className="mt-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={label} htmlFor="booking-day">{t.dialog.date}</label>
-                    <select id="booking-day" className={field} value={activeDay} onChange={(event) => setDay(event.target.value)}>
-                      {days.map(([value, iso]) => <option key={value} value={value}>{formatDay(iso, lang)}</option>)}
-                    </select>
+              <form onSubmit={submit} className="mt-6 space-y-6">
+                <fieldset>
+                  <legend className={label}>{t.dialog.date}</legend>
+                  <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-7 sm:px-7">
+                    {days.map(([value, iso]) => {
+                      const parts = formatDayParts(iso, lang);
+                      return (
+                        <label key={value} className={`${choice} min-w-16 shrink-0 px-2 py-2`}>
+                          <input type="radio" name="day" className="sr-only" checked={value === activeDay} onChange={() => setDay(value)} />
+                          <span className="block text-sm">{parts.weekday}</span>
+                          <span className="block text-lg font-bold tabular-nums leading-tight">{parts.date}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                  <div>
-                    <label className={label} htmlFor="booking-time">{t.dialog.time}</label>
-                    <select id="booking-time" className={field} value={slot.dateTime} onChange={(event) => setStartsAt(event.target.value)}>
-                      {times.map((item) => <option key={item.id} value={item.dateTime}>{formatTime(item.dateTime)} · {t.dialog.remaining(item.remaining)}</option>)}
-                    </select>
+                </fieldset>
+                <fieldset>
+                  <legend className={label}>{t.dialog.time}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {times.map((item) => (
+                      <label key={item.id} className={`${choice} min-w-24 px-4 py-2`}>
+                        <input type="radio" name="time" className="sr-only" checked={item.dateTime === slot.dateTime} onChange={() => setStartsAt(item.dateTime)} />
+                        <span className="block text-lg font-bold tabular-nums leading-tight">{formatTime(item.dateTime)}</span>
+                        <span className="block text-sm">{t.dialog.remaining(item.remaining)}</span>
+                      </label>
+                    ))}
                   </div>
-                </div>
-                <div>
-                  <label className={label} htmlFor="booking-quantity">
-                    {t.quantities[listing.category]} <span className="font-normal text-gray-500">({t.dialog.limit(min, max)})</span>
-                  </label>
-                  <input id="booking-quantity" className={field} type="number" inputMode="numeric" required min={min} max={max} value={quantity || ''} onChange={(event) => setQuantity(Number(event.target.value))} />
+                </fieldset>
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <span id="booking-quantity" className="font-bold">{t.quantities[listing.category]}</span>
+                    <span className="block text-sm text-muted">{t.dialog.limit(min, max)}</span>
+                  </div>
+                  <div role="group" aria-labelledby="booking-quantity" className="flex items-center gap-1">
+                    <button type="button" aria-label={t.dialog.less} disabled={amount <= min} onClick={() => setQuantity(amount - 1)} className="btn btn-quiet h-11 w-11 p-0"><Icon name="minus" weight="bold" aria-hidden="true" /></button>
+                    <output aria-live="polite" className="min-w-12 text-center text-xl font-bold tabular-nums">{amount}</output>
+                    <button type="button" aria-label={t.dialog.more} disabled={amount >= max} onClick={() => setQuantity(amount + 1)} className="btn btn-quiet h-11 w-11 p-0"><Icon name="plus" weight="bold" aria-hidden="true" /></button>
+                  </div>
                 </div>
                 {auth.status === 'signedIn' && (
-                  <>
+                  <div className="space-y-4 border-t border-line pt-5">
                     <div>
                       <label className={label} htmlFor="booking-name">{t.dialog.name}</label>
-                      <input id="booking-name" className={field} required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+                      <input id="booking-name" className="field" required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
                     </div>
                     <div>
                       <label className={label} htmlFor="booking-phone">{t.dialog.phone}</label>
-                      <input id="booking-phone" className={field} type="tel" required maxLength={24} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                      <input id="booking-phone" className="field" type="tel" required maxLength={24} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                      <p className="mt-1 text-sm text-muted">{t.dialog.privacy}</p>
                     </div>
                     <div>
                       <label className={label} htmlFor="booking-note">{t.dialog.note}</label>
-                      <textarea id="booking-note" className={field} rows={2} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
+                      <textarea id="booking-note" className="field" rows={2} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
                     </div>
-                  </>
-                )}
-                <div className="border-t border-gray-200 pt-4">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm font-semibold text-gray-700">{t.dialog.total}</span>
-                    <strong className="text-xl text-[#087f78] tabular-nums">{formatVnd(offering.unitPriceVnd * Math.max(quantity, 0))}</strong>
                   </div>
-                  <p className="mt-1 text-sm text-gray-600">{t.dialog.pay} {t.dialog.cancellation}</p>
-                </div>
-                {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-                {auth.status === 'signedIn' ? (
-                  <>
-                    <button type="submit" className={primary} disabled={sending}>{sending ? t.dialog.submitting : t.dialog.submit}</button>
-                    <p className="text-xs text-gray-600">{t.dialog.privacy}</p>
-                  </>
-                ) : auth.status === 'unconfigured' ? (
-                  <p className="text-sm font-semibold text-gray-700">{t.account.unconfigured}</p>
-                ) : (
-                  <button type="button" className={primary} disabled={auth.status === 'loading'} onClick={signIn}>
-                    {auth.status === 'loading' ? t.account.loading : t.dialog.signIn}
-                  </button>
                 )}
+                <p className="text-sm text-muted">{t.dialog.pay} {t.dialog.cancellation}</p>
+                <div className="sticky bottom-0 -mx-5 border-t border-line bg-white px-5 py-4 sm:-mx-7 sm:px-7">
+                  {error && <p role="alert" className="mb-3 font-semibold text-alert">{error}</p>}
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="leading-tight"><span className="block text-sm text-muted">{t.dialog.total}</span><strong className="text-xl tabular-nums">{formatVnd(offering.unitPriceVnd * amount)}</strong></p>
+                    {auth.status === 'signedIn' ? (
+                      <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? t.dialog.submitting : t.dialog.submit}</button>
+                    ) : auth.status === 'unconfigured' ? (
+                      <p className="max-w-[24ch] text-right text-sm font-semibold">{t.account.unconfigured}</p>
+                    ) : (
+                      <button type="button" className="btn btn-primary" disabled={auth.status === 'loading'} onClick={signIn}>{auth.status === 'loading' ? t.account.loading : t.dialog.signIn}</button>
+                    )}
+                  </div>
+                </div>
               </form>
             )}
           </>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

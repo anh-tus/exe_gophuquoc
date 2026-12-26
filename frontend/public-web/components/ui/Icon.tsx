@@ -1,62 +1,30 @@
-import {
-  Boat,
-  ForkKnife,
-  Bed,
-  Car,
-  Leaf,
-  Basket,
-  Motorcycle,
-  CableCar,
-  BowlFood,
-  Waves,
-  Sun,
-  Wind,
-  SunHorizon,
-  Sparkle,
-  ShieldCheck,
-  Wallet,
-  FileText,
-  Lightning,
-  MagnifyingGlass,
-  CaretRight,
-  MapPin,
-  Bookmark,
-  User,
-} from '@phosphor-icons/react';
 import type { ComponentProps } from 'react';
+import { Basket, Bed, Boat, CalendarDots, ForkKnife, Leaf, MagnifyingGlass, MapTrifold, Minus, Motorcycle, Plus, Ticket } from '@phosphor-icons/react';
+import type { ServiceCategory } from '../../app/catalog';
+import type { ListingCategory } from '../../lib/api';
 
 const MAP = {
   boat: Boat,
-  utensils: ForkKnife,
+  scooter: Motorcycle,
   bed: Bed,
-  car: Car,
   leaf: Leaf,
   basket: Basket,
-  motorbike: Motorcycle,
-  cablecar: CableCar,
-  bowl: BowlFood,
-  waves: Waves,
-  sun: Sun,
-  wind: Wind,
-  sunset: SunHorizon,
-  sparkles: Sparkle,
-  shield: ShieldCheck,
-  wallet: Wallet,
-  doc: FileText,
-  bolt: Lightning,
+  food: ForkKnife,
+  map: MapTrifold,
   search: MagnifyingGlass,
-  chevronRight: CaretRight,
-  mapPin: MapPin,
-  bookmark: Bookmark,
-  user: User,
+  calendar: CalendarDots,
+  ticket: Ticket,
+  minus: Minus,
+  plus: Plus,
 };
 
 export type IconName = keyof typeof MAP;
 
-export default function Icon({
-  name,
-  ...props
-}: { name: IconName } & ComponentProps<typeof Boat>) {
-  const C = MAP[name];
-  return <C {...props} />;
+export const CATEGORY_ICON: Record<ListingCategory, IconName> = { TOUR: 'boat', TRANSPORT: 'scooter', STAY: 'bed', SPA: 'leaf', LAUNDRY: 'basket' };
+
+export const SERVICE_ICON: Record<ServiceCategory, IconName> = { tour: 'boat', transport: 'scooter', stay: 'bed', wellness: 'leaf', laundry: 'basket', restaurant: 'food' };
+
+export default function Icon({ name, ...props }: { name: IconName } & ComponentProps<typeof Boat>) {
+  const Component = MAP[name];
+  return <Component {...props} />;
 }

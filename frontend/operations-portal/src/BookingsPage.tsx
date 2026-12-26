@@ -1,20 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Input, Modal, Popconfirm, Segmented, Space, Table, Tag, Timeline, Typography } from 'antd';
-import { cancelBooking, confirmBooking, deliverBooking, errorText, formatDateTime, formatVnd, listBookings, STATUS_LABELS, type Booking, type BookingStatus } from './api';
+import { Alert, App, Button, Empty, Input, Modal, Popconfirm, Segmented, Spin } from 'antd';
+import { cancelBooking, confirmBooking, deliverBooking, errorText, formatDateTime, formatDay, formatTime, formatVnd, listBookings, STATUS_LABELS, type Booking, type BookingStatus } from './api';
 import type { Run } from './session';
 
-const FILTERS: Array<BookingStatus | 'ALL'> = ['PENDING_PARTNER', 'ESCALATED', 'CONFIRMED', 'SERVICE_DELIVERED', 'COMPLETED', 'CANCELLED', 'EXPIRED', 'ALL'];
-const COLORS: Partial<Record<BookingStatus, string>> = { PENDING_PARTNER: 'gold', ESCALATED: 'red', CONFIRMED: 'green', SERVICE_DELIVERED: 'blue', COMPLETED: 'blue' };
+/** The first view is the work queue: everything a customer is waiting on, late answers included. */
+const VIEWS: Array<{ value: string; label: string; statuses: BookingStatus[] }> = [
+  { value: 'todo', label: 'Cần xử lý', statuses: ['PENDING_PARTNER', 'ESCALATED'] },
+  { value: 'confirmed', label: 'Đã xác nhận', statuses: ['CONFIRMED'] },
+  { value: 'served', label: 'Đã phục vụ', statuses: ['SERVICE_DELIVERED', 'COMPLETED'] },
+  { value: 'closed', label: 'Đã hủy, hết hạn', statuses: ['CANCELLED', 'EXPIRED'] },
+  { value: 'all', label: 'Tất cả', statuses: [] },
+];
 const ACTIONS: Record<string, string> = {
   CREATE_REQUEST: 'Khách gửi yêu cầu', ESCALATE: 'Quá 60 phút chưa phản hồi', EXPIRE: 'Hết hạn giữ chỗ', CANCEL: 'Khách hủy',
   ADMIN_CONFIRM: 'Admin xác nhận', ADMIN_CANCEL: 'Admin hủy', ADMIN_DELIVERED: 'Admin ghi nhận đã phục vụ', COMPLETE: 'Hoàn thành',
 };
 const isOpen = (booking: Booking) => booking.status === 'PENDING_PARTNER' || booking.status === 'ESCALATED';
 const started = (booking: Booking) => Boolean(booking.startsAt && new Date(booking.startsAt) <= new Date());
+/** Holds that run out first come first; requests without a hold go last. */
+const byDeadline = (a: Booking, b: Booking) => (a.holdExpiresAt ?? '9').localeCompare(b.holdExpiresAt ?? '9');
+
+function timeLeft(iso: string) {
+  const minutes = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60_000));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút` : `${minutes} phút`;
+}
 
 export default function BookingsPage({ run }: { run: Run }) {
   const { message } = App.useApp();
-  const [filter, setFilter] = useState<BookingStatus | 'ALL'>('PENDING_PARTNER');
+  const [view, setView] = useState('todo');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -23,15 +36,17 @@ export default function BookingsPage({ run }: { run: Run }) {
   const [reason, setReason] = useState('');
 
   const load = useCallback(async () => {
+    const { statuses } = VIEWS.find((item) => item.value === view) ?? VIEWS[0];
     try {
-      const value = await run((token) => listBookings(token, filter === 'ALL' ? undefined : filter));
+      const groups = await run((token) => Promise.all(statuses.length ? statuses.map((status) => listBookings(token, status)) : [listBookings(token)]));
       setError('');
-      return value;
-    } catch (reasonForFailure) {
-      setError(errorText(reasonForFailure));
+      const found = groups.flat();
+      return view === 'todo' ? found.sort(byDeadline) : found;
+    } catch (failure) {
+      setError(errorText(failure));
       return null;
     }
-  }, [run, filter]);
+  }, [run, view]);
 
   useEffect(() => {
     let active = true;
@@ -65,78 +80,58 @@ export default function BookingsPage({ run }: { run: Run }) {
   };
 
   return (
-    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <div style={{ overflowX: 'auto' }}>
-        <Segmented value={filter} onChange={setFilter} options={FILTERS.map((value) => ({ value, label: value === 'ALL' ? 'Tất cả' : STATUS_LABELS[value] }))} />
+    <>
+      <div className="page-head">
+        <h1>Đơn đặt</h1>
+        {view === 'todo' && !loading && !error && <p className="muted">{bookings.length ? `${bookings.length} đơn đang chờ trả lời` : ''}</p>}
       </div>
-      {error && <Alert type="error" showIcon message={error} />}
-      <Table<Booking>
-        rowKey="id"
-        loading={loading}
-        dataSource={bookings}
-        scroll={{ x: 960 }}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
-        locale={{ emptyText: 'Không có đơn nào ở trạng thái này' }}
-        expandable={{
-          expandedRowRender: (booking) => (
-            <Timeline items={booking.audits.map((audit) => ({ children: `${formatDateTime(audit.createdAt)} · ${ACTIONS[audit.action] ?? audit.action}` }))} />
-          ),
-        }}
-        columns={[
-          {
-            title: 'Dịch vụ',
-            render: (_, booking) => (
-              <>
-                <Typography.Text strong>{booking.titleVi ?? 'Yêu cầu hỗ trợ'}</Typography.Text>
-                <br />
-                <Typography.Text type="secondary">{booking.id.slice(0, 8).toUpperCase()}</Typography.Text>
-                {booking.message && <div>{booking.message}</div>}
-              </>
-            ),
-          },
-          { title: 'Thời gian', render: (_, booking) => (booking.startsAt ? formatDateTime(booking.startsAt) : '—') },
-          { title: 'SL', dataIndex: 'quantity', align: 'right' },
-          { title: 'Tổng', align: 'right', render: (_, booking) => (booking.totalPriceVnd === null ? '—' : formatVnd(booking.totalPriceVnd)) },
-          {
-            title: 'Khách',
-            render: (_, booking) => (
-              <>
-                {booking.contactName ?? '—'}
-                {booking.contactPhone && <div><a href={`tel:${booking.contactPhone}`}>{booking.contactPhone}</a></div>}
-                {booking.note && <Typography.Text type="secondary">{booking.note}</Typography.Text>}
-              </>
-            ),
-          },
-          {
-            title: 'Trạng thái',
-            render: (_, booking) => (
-              <>
-                <Tag color={COLORS[booking.status]}>{STATUS_LABELS[booking.status]}</Tag>
-                {isOpen(booking) && booking.holdExpiresAt && <div><Typography.Text type="secondary">Giữ chỗ đến {formatDateTime(booking.holdExpiresAt)}</Typography.Text></div>}
-                {booking.cancelReason && <div>{booking.cancelReason}</div>}
-              </>
-            ),
-          },
-          {
-            title: 'Thao tác',
-            render: (_, booking) => (
-              <Space>
-                {isOpen(booking) && booking.holdId && (
-                  <Popconfirm title="Đối tác đã nhận đơn này?" okText="Xác nhận" cancelText="Chưa" onConfirm={() => act(booking.id, (token) => confirmBooking(token, booking.id), 'Đã xác nhận đơn')}>
-                    <Button type="primary" loading={busy === booking.id}>Xác nhận</Button>
-                  </Popconfirm>
-                )}
-                {booking.status === 'CONFIRMED' && started(booking) && (
-                  <Button loading={busy === booking.id} onClick={() => act(booking.id, (token) => deliverBooking(token, booking.id), 'Đã ghi nhận')}>Đã phục vụ</Button>
-                )}
-                {(isOpen(booking) || (booking.status === 'CONFIRMED' && !started(booking))) && (
-                  <Button danger disabled={busy === booking.id} onClick={() => { setReason(''); setCancelling(booking); }}>{isOpen(booking) ? 'Từ chối' : 'Hủy'}</Button>
-                )}
-              </Space>
-            ),
-          },
-        ]}
-      />
+      <div style={{ overflowX: 'auto' }}>
+        <Segmented value={view} onChange={setView} options={VIEWS.map(({ value, label }) => ({ value, label }))} />
+      </div>
+      {error && <Alert style={{ marginTop: 16 }} type="error" showIcon message={error} />}
+      {loading && <Spin style={{ display: 'block', margin: '48px auto' }} />}
+      {!loading && !error && !bookings.length && <Empty style={{ margin: '48px 0' }} image={Empty.PRESENTED_IMAGE_SIMPLE} description={view === 'todo' ? 'Không còn đơn nào chờ trả lời' : 'Không có đơn nào'} />}
+
+      <ul className="orders">
+        {bookings.map((booking) => (
+          <li key={booking.id} className={`order ${booking.status === 'ESCALATED' ? 'urgent' : ''}`}>
+            <div className="order-when">
+              {booking.startsAt ? <><strong>{formatTime(booking.startsAt)}</strong>{formatDay(booking.startsAt)}</> : 'Chưa chọn giờ'}
+            </div>
+            <div>
+              <h2>{booking.titleVi ?? 'Yêu cầu hỗ trợ'}</h2>
+              <p>Số lượng {booking.quantity}{booking.totalPriceVnd !== null && <>, tổng <strong>{formatVnd(booking.totalPriceVnd)}</strong></>}</p>
+              {booking.message && <p>{booking.message}</p>}
+              <p className="order-state">{STATUS_LABELS[booking.status]}</p>
+              {isOpen(booking) && booking.holdExpiresAt && <p>Còn giữ chỗ {timeLeft(booking.holdExpiresAt)}</p>}
+              {booking.cancelReason && <p>Lý do: {booking.cancelReason}</p>}
+            </div>
+            <div>
+              <p><strong>{booking.contactName ?? 'Chưa có tên khách'}</strong></p>
+              {booking.contactPhone && <p><a href={`tel:${booking.contactPhone}`}>{booking.contactPhone}</a></p>}
+              {booking.note && <p className="muted">{booking.note}</p>}
+            </div>
+            <div className="order-actions">
+              {isOpen(booking) && booking.holdId && (
+                <Popconfirm title="Đối tác đã nhận đơn này?" okText="Xác nhận" cancelText="Chưa" onConfirm={() => act(booking.id, (token) => confirmBooking(token, booking.id), 'Đã xác nhận đơn')}>
+                  <Button type="primary" loading={busy === booking.id}>Xác nhận</Button>
+                </Popconfirm>
+              )}
+              {booking.status === 'CONFIRMED' && started(booking) && (
+                <Button type="primary" loading={busy === booking.id} onClick={() => act(booking.id, (token) => deliverBooking(token, booking.id), 'Đã ghi nhận')}>Đã phục vụ</Button>
+              )}
+              {(isOpen(booking) || (booking.status === 'CONFIRMED' && !started(booking))) && (
+                <Button danger disabled={busy === booking.id} onClick={() => { setReason(''); setCancelling(booking); }}>{isOpen(booking) ? 'Từ chối' : 'Hủy đơn'}</Button>
+              )}
+            </div>
+            <details>
+              <summary>Mã {booking.id.slice(0, 8).toUpperCase()}, xem nhật ký</summary>
+              <ol>{booking.audits.map((audit) => <li key={audit.id}>{formatDateTime(audit.createdAt)}: {ACTIONS[audit.action] ?? audit.action}</li>)}</ol>
+            </details>
+          </li>
+        ))}
+      </ul>
+
       <Modal
         open={Boolean(cancelling)}
         title={`Hủy đơn ${cancelling?.titleVi ?? ''}`}
@@ -154,6 +149,6 @@ export default function BookingsPage({ run }: { run: Run }) {
         <label htmlFor="cancel-reason">Lý do (khách sẽ thấy nội dung này)</label>
         <Input.TextArea id="cancel-reason" rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
       </Modal>
-    </Space>
+    </>
   );
 }

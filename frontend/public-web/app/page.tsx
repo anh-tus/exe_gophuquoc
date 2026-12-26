@@ -1,5 +1,5 @@
-import Demo from './demo';
+import Site from './site';
 
-export default function Home() {
-  return <Demo />;
+export default function Page() {
+  return <Site />;
 }

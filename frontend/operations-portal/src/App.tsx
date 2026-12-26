@@ -1,11 +1,16 @@
-import { App as AntApp, Button, Card, Flex, Result, Spin, Tabs, Typography } from 'antd';
+import { useState } from 'react';
+import { App as AntApp, Button, Result, Spin } from 'antd';
 import BookingsPage from './BookingsPage';
 import ListingsPage from './ListingsPage';
 import { useSession } from './session';
 
+const PAGES = { bookings: 'Đơn đặt', listings: 'Dịch vụ và lịch' } as const;
+type Page = keyof typeof PAGES;
+
 export default function App() {
   const { message } = AntApp.useApp();
   const { status, name, run, retry, signIn, signOut } = useSession();
+  const [page, setPage] = useState<Page>('bookings');
   const login = () => signIn().catch(() => message.error('Chưa đăng nhập được, hãy thử lại.'));
 
   if (status === 'loading') return <Spin fullscreen tip="Đang kiểm tra đăng nhập" />;
@@ -14,28 +19,29 @@ export default function App() {
   if (status === 'forbidden') return <Result status="403" title="Tài khoản này không có quyền quản trị" extra={<Button onClick={signOut}>Đăng xuất</Button>} />;
   if (status === 'signedOut') {
     return (
-      <Flex align="center" justify="center" style={{ minHeight: '100vh', padding: 24 }}>
-        <Card style={{ maxWidth: 420, width: '100%' }}>
-          <Typography.Title level={3}>GOPU · Quản trị</Typography.Title>
-          <Typography.Paragraph>Đăng nhập bằng tài khoản Google đã được cấp quyền quản trị.</Typography.Paragraph>
+      <main className="login">
+        <div>
+          <h1>Quản trị GOPU</h1>
+          <p>Đăng nhập bằng tài khoản Google đã được cấp quyền quản trị.</p>
           <Button type="primary" block size="large" onClick={login}>Đăng nhập Google</Button>
-        </Card>
-      </Flex>
+        </div>
+      </main>
     );
   }
   return (
-    <main style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
-      <Flex align="center" justify="space-between" gap="middle" wrap>
-        <Typography.Title level={3} style={{ margin: 0 }}>GOPU · Quản trị</Typography.Title>
-        <Flex align="center" gap="small">{name}<Button onClick={signOut}>Đăng xuất</Button></Flex>
-      </Flex>
-      <Tabs
-        destroyOnHidden
-        items={[
-          { key: 'bookings', label: 'Đơn đặt', children: <BookingsPage run={run} /> },
-          { key: 'listings', label: 'Dịch vụ & lịch', children: <ListingsPage run={run} /> },
-        ]}
-      />
-    </main>
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <strong>GOPU</strong>
+          <nav aria-label="Trang quản trị">
+            {(Object.keys(PAGES) as Page[]).map((key) => (
+              <button key={key} type="button" aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>{PAGES[key]}</button>
+            ))}
+          </nav>
+          <div className="topbar-account"><span>{name}</span><Button onClick={signOut}>Đăng xuất</Button></div>
+        </div>
+      </header>
+      <main className="page">{page === 'bookings' ? <BookingsPage run={run} /> : <ListingsPage run={run} />}</main>
+    </>
   );
 }
