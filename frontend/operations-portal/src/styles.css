@@ -1,0 +1,242 @@
+:root {
+  --ink: #0a2a43;
+  --muted: #47617a;
+  --line: #d3e1ea;
+  --mist: #f2f8fb;
+  --sea: #a9dde4;
+  --sun: #ffb21a;
+  --alert: #b3261e;
+}
+
+body {
+  margin: 0;
+  background: var(--mist);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.topbar {
+  background: var(--ink);
+  color: #fff;
+}
+
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 16px;
+}
+
+.login img {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar nav button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  padding: 0 16px;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topbar nav button:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.topbar nav button[aria-current] {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.topbar nav button:focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 2px;
+}
+
+.topbar-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.login {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  background: var(--sea);
+  padding: 16px;
+}
+
+.login > div {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #fff;
+  padding: 32px;
+}
+
+.login p {
+  margin: 8px 0 24px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.orders {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* When, what, who, and what to do about it, in reading order. */
+.order {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  gap: 8px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px 20px;
+}
+
+.order.urgent {
+  border-color: var(--alert);
+}
+
+.order h2 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.order-when strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-state {
+  font-weight: 700;
+}
+
+.urgent .order-state {
+  color: var(--alert);
+}
+
+.order details {
+  grid-column: 2 / -1;
+}
+
+.order summary {
+  width: fit-content;
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.order details ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.offering {
+  border-top: 2px solid var(--ink);
+  padding: 16px 0 28px;
+}
+
+.offering h3 {
+  font-size: 18px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  margin-bottom: 24px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.photo-note {
+  margin-bottom: 24px;
+}
+
+.photo-error {
+  color: var(--alert);
+}
+
+@media (max-width: 860px) {
+  .order {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .order details {
+    grid-column: 1;
+  }
+  .order-actions {
+    flex-direction: row;
+  }
+  .order-actions > * {
+    flex: 1;
+  }
+  .topbar-account > span {
+    display: none;
+  }
+}

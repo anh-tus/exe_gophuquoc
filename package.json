@@ -4,16 +4,30 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "turbo dev --continue",
+    "dev:local": "node scripts/dev-local.mjs",
+    "db:setup": "node scripts/dev-local.mjs setup",
     "dev:zalo": "pnpm --filter @pqlc/zalo-mini dev",
     "dev:web": "pnpm --filter @pqlc/public-web dev",
     "dev:portal": "pnpm --filter @pqlc/operations-portal dev",
     "dev:services": "turbo dev --filter=@pqlc/identity-service --filter=@pqlc/supply-service --filter=@pqlc/booking-service --parallel",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prisma:generate": "pnpm --filter \"./backend/*\" prisma:generate",
     "prisma:validate": "pnpm --filter @pqlc/identity-service prisma:validate && pnpm --filter @pqlc/supply-service prisma:validate && pnpm --filter @pqlc/booking-service prisma:validate"
   },
   "devDependencies": {
+    "@eslint/js": "^9",
+    "@next/eslint-plugin-next": "^15",
+    "eslint": "^9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3",
     "turbo": "^2.5.6",
-    "typescript": "~5.8.3"
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8"
   }
 }

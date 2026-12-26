@@ -2,7 +2,14 @@ node_modules/
 .pnpm-store/
 .docker-cli-local/
 .turbo/
+.local/
+firebase-debug.log
 .next/
+.next-dev/
+.next-dev-backup-*/
+**/.claude/memory/
+**/.claude/sessions/
+**/.claude/state/
 dist/
 coverage/
 *.log
@@ -13,5 +20,6 @@ coverage/
 !.env.example
 backend/*/prisma/*.db
 backend/*/prisma/*.db-journal
+backend/*/generated/
 .DS_Store
 Thumbs.db

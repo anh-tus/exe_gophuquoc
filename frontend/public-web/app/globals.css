@@ -1,12 +1,223 @@
 @import "tailwindcss";
 
-:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #153c3a; background: #f4f7f5; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-.page-shell { max-width: 760px; margin: 6vh auto; padding: 32px 48px 48px; background: white; border: 1px solid #dce7e2; border-radius: 20px; }
-.brand-logo { display: block; width: min(100%, 360px); height: auto; margin: 0 auto 8px; }
-.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #0d7770; }
-h1 { margin: 32px 0 12px; font-size: clamp(32px, 6vw, 52px); }
-p { line-height: 1.7; color: #536965; }
-.badge { display: inline-block; margin-top: 24px; padding: 10px 14px; border-radius: 10px; background: #edf5f1; font-size: 13px; }
-@media (max-width: 640px) { .page-shell { margin: 0; min-height: 100vh; padding: 24px; border: 0; border-radius: 0; } }
+/* Colours come from the GOPU logo: the sun, the sea and dark ink.
+   See DESIGN.md before adding a new one. */
+@theme {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
+
+  --color-ink: #0a2a43;
+  --color-muted: #47617a;
+  --color-line: #d3e1ea;
+  --color-mist: #f2f8fb;
+  --color-sea: #a9dde4;
+  --color-lagoon: #d8f2f1;
+  --color-deep: #0b5cb8;
+  --color-deep-dark: #084687;
+  --color-leaf: #24683a;
+  --color-sun: #ffb21a;
+  --color-sand: #fff1cf;
+  --color-alert: #b3261e;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  /* Lets rows inside scroll sideways instead of stretching the page. */
+  fieldset {
+    min-width: 0;
+  }
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-deep);
+    outline-offset: 2px;
+  }
+}
+
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1.5px solid #8fa9bc;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.5rem 0.875rem;
+  /* 16px stops iOS from zooming the page when a field gets focus. */
+  font-size: 1rem;
+}
+
+@utility btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  font-weight: 700;
+  transition: background-color 150ms;
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@utility btn-primary {
+  background: var(--color-deep);
+  color: #fff;
+  &:hover:not(:disabled) {
+    background: var(--color-deep-dark);
+  }
+}
+
+@utility btn-quiet {
+  border: 1.5px solid #8fa9bc;
+  background: #fff;
+  color: var(--color-ink);
+  &:hover:not(:disabled) {
+    background: var(--color-mist);
+  }
+}
+
+dialog {
+  overscroll-behavior: contain;
+}
+
+/* A dialog opens in answer to a tap: a sheet on phones, a panel on larger screens. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(2rem);
+      opacity: 0;
+    }
+  }
+}
+
+/* Motion below only changes transform and opacity, so scrolling stays smooth. */
+@media (prefers-reduced-motion: no-preference) {
+  .water-in {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: water-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  /* SVG only: on the HTML labels it would change what `translate: -100%` measures. */
+  svg .place-in {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .place-in {
+    animation: place-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ripple 700ms ease-out forwards;
+  }
+  .swap-in {
+    animation: swap-in 260ms ease-out;
+  }
+
+  /* Tied to the scroll position by the browser itself, without a scroll listener. */
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+    .steps {
+      view-timeline: --steps;
+    }
+    .step-line {
+      transform-origin: top left;
+      animation: draw-line linear both;
+      animation-timeline: --steps;
+      animation-range: cover 12% cover 24%;
+    }
+    li + li > .step-line {
+      animation-range: cover 24% cover 36%;
+    }
+  }
+
+  @keyframes water-in {
+    from {
+      transform: scale(0.88);
+      opacity: 0;
+    }
+  }
+  @keyframes place-in {
+    from {
+      scale: 0.7;
+      opacity: 0;
+    }
+  }
+  @keyframes ripple {
+    to {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+  @keyframes swap-in {
+    from {
+      transform: translateY(0.75rem);
+      opacity: 0;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(-8%);
+    }
+    to {
+      transform: translateY(8%);
+    }
+  }
+  @keyframes draw-line {
+    from {
+      transform: scale(var(--from-x, 1), var(--from-y, 0));
+    }
+  }
+  @media (min-width: 48rem) {
+    .step-line {
+      --from-x: 0;
+      --from-y: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple {
+    display: none;
+  }
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

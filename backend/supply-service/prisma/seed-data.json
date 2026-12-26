@@ -1,0 +1,413 @@
+[
+  {
+    "id": "cano-an-thoi",
+    "category": "TOUR",
+    "titleVi": "Cano khám phá quần đảo An Thới",
+    "titleEn": "An Thoi island boat tour",
+    "descriptionVi": "Hành trình qua những đảo nhỏ và bãi biển phía nam.",
+    "descriptionEn": "A journey through southern islets and beaches.",
+    "area": "An Thới",
+    "latitude": 10.027,
+    "longitude": 104.017,
+    "imageUrl": "/services/tour-cano.jpg",
+    "offering": {
+      "unitPriceVnd": 450000,
+      "hours": [
+        "08:00",
+        "14:00"
+      ],
+      "capacity": 20,
+      "maxGuests": 10,
+      "durationMinutes": 240,
+      "includesVi": [
+        "Áo phao",
+        "Nước uống",
+        "Kính lặn và ống thở"
+      ],
+      "includesEn": [
+        "Life jacket",
+        "Drinking water",
+        "Mask and snorkel"
+      ]
+    },
+    "meetingPointVi": "Quầy đón khách mẫu tại cảng An Thới, có mặt trước 15 phút",
+    "meetingPointEn": "Sample check-in desk at An Thoi port, arrive 15 minutes early",
+    "minAge": 5,
+    "extraOfferings": [
+      {
+        "key": "lunch",
+        "titleVi": "Gói kèm bữa trưa",
+        "titleEn": "With lunch",
+        "unitPriceVnd": 590000,
+        "hours": [
+          "08:00"
+        ],
+        "capacity": 20,
+        "maxGuests": 10,
+        "durationMinutes": 360,
+        "includesVi": [
+          "Áo phao",
+          "Nước uống",
+          "Kính lặn và ống thở",
+          "Bữa trưa"
+        ],
+        "includesEn": [
+          "Life jacket",
+          "Drinking water",
+          "Mask and snorkel",
+          "Lunch"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "xe-san-bay",
+    "category": "TRANSPORT",
+    "titleVi": "Xe đón sân bay Phú Quốc",
+    "titleEn": "Phu Quoc airport transfer",
+    "descriptionVi": "Xe riêng từ sân bay đến khu vực trung tâm đảo.",
+    "descriptionEn": "Private transfer from the airport to the island center.",
+    "area": "Dương Đông",
+    "latitude": 10.176,
+    "longitude": 103.993,
+    "imageUrl": "/island-transfer.png",
+    "offering": {
+      "unitPriceVnd": 180000,
+      "hours": [
+        "08:00",
+        "13:00",
+        "18:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    },
+    "meetingPointVi": "Cửa đến ga quốc nội, điểm đón mẫu",
+    "meetingPointEn": "Domestic arrivals exit, sample pickup point",
+    "minAge": 0
+  },
+  {
+    "id": "bien-bai-sao",
+    "category": "TOUR",
+    "titleVi": "Một ngày thư thả ở Bãi Sao",
+    "titleEn": "A relaxed day at Bai Sao",
+    "descriptionVi": "Khám phá bờ cát trắng và các điểm dừng ven biển.",
+    "descriptionEn": "Discover white sand and scenic coastal stops.",
+    "area": "Bãi Sao",
+    "latitude": 10.045,
+    "longitude": 104.036,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 320000,
+      "hours": [
+        "08:00",
+        "14:00"
+      ],
+      "capacity": 20,
+      "maxGuests": 10,
+      "durationMinutes": 240
+    },
+    "meetingPointVi": "Điểm đón mẫu ở lối xuống Bãi Sao",
+    "meetingPointEn": "Sample pickup point at the Bai Sao beach entrance",
+    "minAge": 0
+  },
+  {
+    "id": "spa-duong-dong",
+    "category": "SPA",
+    "titleVi": "Liệu trình thư giãn sau chuyến đi",
+    "titleEn": "Post-trip wellness treatment",
+    "descriptionVi": "Khoảng nghỉ nhẹ nhàng sau một ngày khám phá.",
+    "descriptionEn": "A gentle break after a day of exploring.",
+    "area": "Dương Đông",
+    "latitude": 10.215,
+    "longitude": 103.959,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 390000,
+      "hours": [
+        "10:00",
+        "15:00",
+        "19:00"
+      ],
+      "capacity": 4,
+      "maxGuests": 4,
+      "durationMinutes": 75
+    },
+    "meetingPointVi": "Quầy lễ tân mẫu tại Dương Đông",
+    "meetingPointEn": "Sample reception desk in Duong Dong",
+    "minAge": 16
+  },
+  {
+    "id": "luu-tru-bai-truong",
+    "category": "STAY",
+    "titleVi": "Phòng nghỉ ven Bãi Trường",
+    "titleEn": "Bai Truong coastal stay",
+    "descriptionVi": "Không gian nghỉ gần bãi biển, giá minh họa theo phòng/đêm.",
+    "descriptionEn": "A stay near the beach, illustrative price per room/night.",
+    "area": "Bãi Trường",
+    "latitude": 10.165,
+    "longitude": 103.966,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 850000,
+      "hours": [
+        "14:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    }
+  },
+  {
+    "id": "giat-la-trung-tam",
+    "category": "LAUNDRY",
+    "titleVi": "Giặt là nhận và trả tại trung tâm",
+    "titleEn": "Central pickup laundry",
+    "descriptionVi": "Dịch vụ giặt là tiện lợi trong thời gian lưu trú.",
+    "descriptionEn": "Convenient laundry during your island stay.",
+    "area": "Dương Đông",
+    "latitude": 10.214,
+    "longitude": 103.961,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 90000,
+      "hours": [
+        "09:00",
+        "17:00"
+      ],
+      "capacity": 30,
+      "maxGuests": 15
+    }
+  },
+  {
+    "id": "khach-san-duong-dong",
+    "category": "STAY",
+    "titleVi": "Phòng nghỉ trung tâm Dương Đông",
+    "titleEn": "Central Duong Dong room",
+    "descriptionVi": "Chỗ nghỉ minh họa gần khu vực trung tâm, giá theo phòng/đêm.",
+    "descriptionEn": "Illustrative central stay, price per room/night.",
+    "area": "Dương Đông",
+    "latitude": 10.211,
+    "longitude": 103.962,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 720000,
+      "hours": [
+        "14:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    }
+  },
+  {
+    "id": "nightgo-laundry",
+    "category": "LAUNDRY",
+    "titleVi": "NightGo Laundry · Giặt sấy trong ngày",
+    "titleEn": "NightGo Laundry · Same-day wash & dry",
+    "descriptionVi": "Dịch vụ tại hẻm 124 Trần Hưng Đạo, Dương Đông. Website nhà cung cấp nêu thời gian tiêu chuẩn khoảng 3–4 giờ; ảnh minh họa, giá demo chưa xác minh.",
+    "descriptionEn": "Service at Alley 124 Tran Hung Dao, Duong Dong. Provider website lists standard turnaround around 3–4 hours; illustrative image and unverified demo price.",
+    "area": "Dương Đông",
+    "latitude": 10.205,
+    "longitude": 103.963,
+    "imageUrl": "/services/laundry.jpg",
+    "offering": {
+      "unitPriceVnd": 45000,
+      "hours": [
+        "09:00",
+        "17:00"
+      ],
+      "capacity": 30,
+      "maxGuests": 15
+    }
+  },
+  {
+    "id": "seashells-phu-quoc",
+    "category": "STAY",
+    "titleVi": "Seashells Phu Quoc Hotel & Spa",
+    "titleEn": "Seashells Phu Quoc Hotel & Spa",
+    "descriptionVi": "Khách sạn tại 01 Võ Thị Sáu, Dương Đông. Ảnh minh họa; giá demo theo phòng/đêm chưa xác minh.",
+    "descriptionEn": "Hotel at 01 Vo Thi Sau, Duong Dong. Illustrative image; demo room/night price is unverified.",
+    "area": "Dương Đông",
+    "latitude": 10.216,
+    "longitude": 103.96,
+    "imageUrl": "/services/hotel-seaside.jpg",
+    "offering": {
+      "unitPriceVnd": 1800000,
+      "hours": [
+        "14:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    }
+  },
+  {
+    "id": "la-veranda-phu-quoc",
+    "category": "STAY",
+    "titleVi": "La Veranda Resort Phú Quốc – MGallery",
+    "titleEn": "La Veranda Resort Phu Quoc – MGallery",
+    "descriptionVi": "Khu nghỉ dưỡng trên đường Trần Hưng Đạo, Dương Đông. Ảnh minh họa; giá demo theo phòng/đêm chưa xác minh.",
+    "descriptionEn": "Resort on Tran Hung Dao Street, Duong Dong. Illustrative image; demo room/night price is unverified.",
+    "area": "Dương Đông",
+    "latitude": 10.193,
+    "longitude": 103.963,
+    "imageUrl": "/services/hotel-boutique.jpg",
+    "offering": {
+      "unitPriceVnd": 3500000,
+      "hours": [
+        "14:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    }
+  },
+  {
+    "id": "premier-village-phu-quoc",
+    "category": "STAY",
+    "titleVi": "Premier Village Phu Quoc Resort",
+    "titleEn": "Premier Village Phu Quoc Resort",
+    "descriptionVi": "Khu nghỉ dưỡng tại Mũi Ông Đội, phía nam đảo. Ảnh minh họa; giá demo theo phòng/đêm chưa xác minh.",
+    "descriptionEn": "Resort at Ong Doi Cape in southern Phu Quoc. Illustrative image; demo room/night price is unverified.",
+    "area": "Mũi Ông Đội",
+    "latitude": 10.002,
+    "longitude": 104.05,
+    "imageUrl": "/services/hotel-villa.jpg",
+    "offering": {
+      "unitPriceVnd": 6500000,
+      "hours": [
+        "14:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3
+    }
+  },
+  {
+    "id": "thue-xe-may",
+    "category": "TRANSPORT",
+    "titleVi": "Thuê xe máy tay ga giao miễn phí resort",
+    "titleEn": "Scooter rental with free resort delivery",
+    "descriptionVi": "Xe Vision, Air Blade bảo dưỡng định kỳ, kèm 2 nón bảo hiểm sạch sẽ, áo mưa và bản đồ đường sá Phú Quốc.",
+    "descriptionEn": "Vision & Air Blade scooters, including 2 clean helmets, raincoats, and Phu Quoc island road map.",
+    "area": "Dương Đông & Toàn đảo",
+    "latitude": 10.211,
+    "longitude": 103.962,
+    "imageUrl": "/island-transfer.png",
+    "offering": {
+      "unitPriceVnd": 120000,
+      "hours": [
+        "08:00",
+        "13:00",
+        "18:00"
+      ],
+      "capacity": 5,
+      "maxGuests": 3,
+      "includesVi": [
+        "2 nón bảo hiểm",
+        "Áo mưa",
+        "Bản đồ đường sá"
+      ],
+      "includesEn": [
+        "2 helmets",
+        "Raincoats",
+        "Road map"
+      ]
+    }
+  },
+  {
+    "id": "cap-treo-hon-thom",
+    "category": "TOUR",
+    "titleVi": "Vé cáp treo Hòn Thơm & Công viên nước",
+    "titleEn": "Hon Thom Cable Car & Water Park",
+    "descriptionVi": "Cáp treo 2 chiều vượt biển dài nhất thế giới kèm vé vui chơi công viên nước Aquatopia.",
+    "descriptionEn": "2-way world record sea cable car plus entry to Aquatopia water park.",
+    "area": "An Thới",
+    "latitude": 10.021,
+    "longitude": 104.012,
+    "imageUrl": "/services/sea-cable-car.webp",
+    "offering": {
+      "unitPriceVnd": 650000,
+      "hours": [
+        "08:00",
+        "14:00"
+      ],
+      "capacity": 20,
+      "maxGuests": 10,
+      "durationMinutes": 240
+    }
+  },
+  {
+    "id": "sunset-sanato-phu-quoc",
+    "category": "TOUR",
+    "titleVi": "Check-in hoàng hôn Sunset Sanato",
+    "titleEn": "Sunset Sanato sunset check-in",
+    "descriptionVi": "Khu check-in ven biển Bãi Trường, đông nhất vào khung giờ hoàng hôn. Giá và khung giờ trong bản demo chỉ mang tính minh họa.",
+    "descriptionEn": "A beachfront check-in spot at Bai Truong, busiest around sunset. Demo price and hours are illustrative only.",
+    "area": "Bãi Trường",
+    "latitude": 10.165,
+    "longitude": 103.966,
+    "imageUrl": "/island-hero.png",
+    "offering": {
+      "unitPriceVnd": 100000,
+      "hours": [
+        "16:30"
+      ],
+      "capacity": 20,
+      "maxGuests": 10,
+      "durationMinutes": 240
+    }
+  },
+  {
+    "id": "cau-muc-dem-an-thoi",
+    "category": "TOUR",
+    "titleVi": "Tàu câu mực đêm & cháo mực trên biển",
+    "titleEn": "Night squid fishing & squid porridge",
+    "descriptionVi": "Ra khơi buổi tối cùng ngư dân địa phương. Giá, giờ tàu chạy và thực đơn trong bản demo là minh họa, chưa xác minh.",
+    "descriptionEn": "An evening boat trip with local fishermen. Demo price, departure times and menu are illustrative and unverified.",
+    "area": "An Thới",
+    "latitude": 10.027,
+    "longitude": 104.017,
+    "imageUrl": "/services/night-squid-boat.webp",
+    "offering": {
+      "unitPriceVnd": 350000,
+      "hours": [
+        "17:30"
+      ],
+      "capacity": 20,
+      "maxGuests": 10,
+      "durationMinutes": 240,
+      "includesVi": [
+        "Áo phao",
+        "Cần câu và mồi",
+        "Cháo mực"
+      ],
+      "includesEn": [
+        "Life jacket",
+        "Fishing rod and bait",
+        "Squid porridge"
+      ]
+    },
+    "meetingPointVi": "Cầu tàu mẫu tại cảng An Thới, có mặt trước 20 phút",
+    "meetingPointEn": "Sample pier at An Thoi port, arrive 20 minutes early",
+    "minAge": 6,
+    "extraOfferings": [
+      {
+        "key": "saver",
+        "titleVi": "Gói tiết kiệm",
+        "titleEn": "Saver",
+        "unitPriceVnd": 290000,
+        "hours": [
+          "17:30"
+        ],
+        "capacity": 10,
+        "maxGuests": 6,
+        "durationMinutes": 240,
+        "cancellation": "NON_REFUNDABLE",
+        "includesVi": [
+          "Áo phao",
+          "Cần câu và mồi"
+        ],
+        "includesEn": [
+          "Life jacket",
+          "Fishing rod and bait"
+        ]
+      }
+    ]
+  }
+]

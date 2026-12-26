@@ -35,6 +35,11 @@ services:
     environment:
       PORT: "3101"
       IDENTITY_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=identity
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      IDENTITY_JWT_SECRET: ${IDENTITY_JWT_SECRET:-}
+      IDENTITY_ADMIN_EMAILS: ${IDENTITY_ADMIN_EMAILS:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +62,19 @@ services:
     environment:
       PORT: "3102"
       SUPPLY_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=supply
+      IDENTITY_SERVICE_URL: http://identity-service:3101
+      SUPPLY_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
+      SUPPLY_ADMIN_KEY: ${SUPPLY_ADMIN_KEY:-}
+      # On because this file is for local use. Leave it off wherever real customers can book.
+      SHOW_SAMPLE_LISTINGS: ${SHOW_SAMPLE_LISTINGS:-true}
+      # Photo upload: set all five or none.
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_PHOTO_BUCKET: ${R2_PHOTO_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      PHOTO_PUBLIC_URL: ${PHOTO_PUBLIC_URL:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,6 +97,16 @@ services:
     environment:
       PORT: "3103"
       BOOKING_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/trip_trip?schema=booking
+      IDENTITY_SERVICE_URL: http://identity-service:3101
+      SUPPLY_SERVICE_URL: http://supply-service:3102
+      # Must be the key Supply expects.
+      INTERNAL_SERVICE_KEY: ${SUPPLY_SERVICE_KEY:-}
+      # Email: set all three or none.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      BOOKING_NOTIFY_EMAILS: ${BOOKING_NOTIFY_EMAILS:-}
+      PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:-http://localhost:3000}
+      OPERATIONS_PORTAL_ORIGIN: ${OPERATIONS_PORTAL_ORIGIN:-http://localhost:5174}
     depends_on:
       postgres:
         condition: service_healthy

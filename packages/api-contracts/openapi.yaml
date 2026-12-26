@@ -1,28 +1,450 @@
 openapi: 3.1.0
 info:
   title: Phu Quoc Local Companion API
-  version: 0.1.0
-  description: >-
-    Contract starter only. Add service-owned endpoint specifications before
-    implementing business APIs or generating clients.
+  version: 0.8.0
+  description: |
+    Customer pilot contract. Sandbox payments and partner direct payment only until the legal gate is approved.
+    Since 0.7.0 every error from every service has the ErrorResponse shape. `message` was already there; `statusCode` and `error` are gone.
+    Since 0.8.0 publishing a listing without both languages or an active offering is refused with 400, and sample listings (`partnerRef: DEMO`) are hidden unless the server allows them.
 servers:
   - url: https://api.example.invalid/v1
     description: Placeholder; replace per environment.
-paths: {}
+paths:
+  /health:
+    get:
+      summary: Readiness of one service, including its database
+      responses:
+        '200': { description: Ready }
+        '503':
+          description: Database unavailable
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+  /auth/session:
+    post:
+      summary: Exchange a Firebase ID token for a customer session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken: { type: string }
+      responses:
+        '201': { description: Identity JWT and customer profile }
+        '401': { description: Invalid Firebase token }
+  /auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get current customer profile
+      responses:
+        '200': { description: Customer profile including role (CUSTOMER or ADMIN) }
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Update current customer profile
+      responses:
+        '200': { description: Updated customer profile }
+  /listings:
+    get:
+      summary: Search published listings in five categories
+      parameters:
+        - { in: query, name: category, schema: { type: string, enum: [STAY, TOUR, TRANSPORT, SPA, LAUNDRY] } }
+        - { in: query, name: query, description: 'Accents and case are ignored. Every word must appear in the names, descriptions or area.', schema: { type: string } }
+        - { in: query, name: area, schema: { type: string } }
+        - { in: query, name: date, schema: { type: string, format: date } }
+        - { in: query, name: minPriceVnd, schema: { type: integer } }
+        - { in: query, name: maxPriceVnd, schema: { type: integer } }
+        - { in: query, name: guests, schema: { type: integer } }
+      responses:
+        '200': { description: Published listings with VI/EN content, VND price and coordinates }
+  /listings/{id}:
+    get:
+      summary: Read a listing and its offerings
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Published listing; every future slot includes the number of places remaining }
+        '404': { description: Not found }
+  /holds:
+    post:
+      summary: Internal atomic 15-minute inventory hold
+      parameters:
+        - { in: header, name: X-Service-Key, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offeringId, dateTime, quantity, idempotencyKey]
+              properties:
+                offeringId: { type: string }
+                dateTime: { type: string, format: date-time }
+                quantity: { type: integer, minimum: 1 }
+                idempotencyKey: { type: string }
+      responses:
+        '201': { description: Hold, price snapshot and cancellation policy }
+        '409': { description: Capacity unavailable }
+  /holds/{id}/extend:
+    post:
+      summary: Internal one-time extension to two hours for partner confirmation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Extended hold }
+        '409': { description: Already extended or no longer active }
+  /holds/{id}/confirm:
+    post:
+      summary: Internal hold confirmation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Confirmed hold }
+  /holds/{id}/release:
+    post:
+      summary: Internal idempotent hold release; also returns places of a confirmed hold
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Released hold }
+  /bookings:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List own bookings
+      responses:
+        '200': { description: 'Bookings. Since 0.5.0 each carries offeringTitleVi and offeringTitleEn, the package name when it was booked; null on older bookings and concierge requests' }
+  /bookings/instant:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create an instant booking with a 15-minute hold
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offeringId, startsAt, quantity]
+              properties:
+                offeringId: { type: string }
+                startsAt: { type: string, format: date-time }
+                quantity: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Booking awaiting sandbox deposit or partner direct payment }
+        '409': { description: Inventory unavailable }
+  /bookings/requests:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Request a dated slot, paid directly to the partner
+      description: |
+        Holds the places for up to two hours while GOPU confirms. A body with only `message` is still
+        accepted as a concierge request, but holds nothing and cannot be confirmed through the API.
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [offeringId, startsAt, quantity, contactName, contactPhone]
+                  properties:
+                    offeringId: { type: string }
+                    startsAt: { type: string, format: date-time }
+                    quantity: { type: integer, minimum: 1, maximum: 100 }
+                    contactName: { type: string, maxLength: 80 }
+                    contactPhone: { type: string }
+                    contactEmail: { type: string, format: email, maxLength: 254, description: Since 0.7.0. Where the answer is sent; without it the customer gets no email }
+                    contactLocale: { type: string, enum: [vi, en], default: vi, description: Since 0.7.0. Language of that email }
+                    note: { type: string, maxLength: 500 }
+                - type: object
+                  required: [message]
+                  properties:
+                    message: { type: string }
+      responses:
+        '201': { description: Request pending partner response }
+        '400': { description: Invalid details or quantity outside the offering limits }
+        '409': { description: No places left, or the idempotency key was used for another request }
+        '429': { description: 'Since 0.7.0. Over 5 open requests, or over 20 in 24 hours, for one customer' }
+  /bookings/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get own booking
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Booking details }
+  /bookings/{id}/cancel:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Cancel own booking and calculate estimated refund eligibility
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Cancellation; refund not automatically initiated }
+  /bookings/{id}/reviews:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Review a completed booking
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Review created }
+        '409': { description: Booking not completed or already reviewed }
+  /bookings/{id}/sandbox-payment:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Start SEPay sandbox checkout when configured
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '503': { description: Sandbox adapter or merchant config unavailable }
+  /bookings/{id}/payment-proof:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Request a private proof upload when configured
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '503': { description: Private storage unavailable }
+  /admin/bookings:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List bookings for operations; includes contact details and audit trail
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/BookingStatus' } }
+      responses:
+        '200': { description: Up to 200 newest bookings }
+        '403': { description: Not an admin }
+  /admin/bookings/{id}/confirm:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Confirm a request on behalf of the partner; idempotent
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Confirmed booking }
+        '409': { description: Hold expired or booking changed }
+  /admin/bookings/{id}/cancel:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Reject a request or cancel a confirmed booking; places are returned
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 500 } } }
+      responses:
+        '201': { description: Cancelled booking }
+        '400': { description: Reason missing }
+        '409': { description: Booking cannot be cancelled }
+  /admin/bookings/{id}/deliver:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Record that a confirmed service was delivered
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Delivered booking }
+        '409': { description: Not confirmed or not started yet }
+  /admin/listings:
+    get:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: List every listing with offerings and upcoming slots
+      responses:
+        '200': { description: Listings in any status }
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Create a draft listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { type: object, required: [category, titleVi, titleEn, area] }
+                - { $ref: '#/components/schemas/ListingInfo' }
+                - { $ref: '#/components/schemas/VisitDetails' }
+      responses:
+        '201': { description: Draft listing }
+  /admin/listings/{id}:
+    patch:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Update a listing or its status (DRAFT, PUBLISHED, ARCHIVED)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { type: object, properties: { status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] } } }
+                - { $ref: '#/components/schemas/ListingInfo' }
+                - { $ref: '#/components/schemas/VisitDetails' }
+      responses:
+        '200': { description: Updated listing }
+        '400': { description: 'Empty name or area, a photo that is not https, only one coordinate, or a published listing left without a name or description in either language. Publishing also needs an active offering.' }
+  /admin/photos:
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Store a listing photo and get its public address
+      description: Send the returned `url` as `imageUrl` when saving the listing. Added in 0.8.0.
+      requestBody:
+        required: true
+        description: The photo itself, up to 5 MB. The bytes decide the type, not the header.
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } }
+        '400': { description: Not a JPEG, PNG or WebP photo }
+        '413': { description: Larger than 5 MB }
+        '502': { description: The photo storage did not accept it }
+        '503': { description: Photo storage is not configured }
+  /admin/listings/{id}/offerings:
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Add an offering
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { type: object, required: [titleVi, titleEn, unitPriceVnd, capacity] }
+                - { $ref: '#/components/schemas/OfferingTerms' }
+      responses:
+        '201': { description: Offering }
+  /admin/offerings/{id}:
+    patch:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Change price, titles, terms or availability; existing holds keep their price and cancellation policy
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { type: object, properties: { unitPriceVnd: { type: integer, minimum: 0 }, active: { type: boolean }, titleVi: { type: string }, titleEn: { type: string } } }
+                - { $ref: '#/components/schemas/OfferingTerms' }
+      responses:
+        '200': { description: Updated offering }
+  /admin/offerings/{id}/slots:
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Create or update one dated slot
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [dateTime, capacity], properties: { dateTime: { type: string, format: date-time }, capacity: { type: integer, minimum: 0 }, blocked: { type: boolean } } }
+      responses:
+        '201': { description: Slot }
+        '409': { description: Existing reservations exceed the new capacity }
+  /admin/offerings/{id}/schedule:
+    post:
+      security: [{ bearerAuth: [] }, { adminKey: [] }]
+      summary: Open many slots at once; times that already exist are left unchanged
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to, weekdays, times, capacity]
+              properties:
+                from: { type: string, format: date, description: First day in Phu Quoc time }
+                to: { type: string, format: date, description: 'Last day, included; at most 92 days' }
+                weekdays: { type: array, minItems: 1, items: { type: integer, minimum: 0, maximum: 6 }, description: 0 is Sunday }
+                times: { type: array, minItems: 1, items: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' } }
+                capacity: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: How many slots were created and how many already existed; at most 500 per request
+          content:
+            application/json:
+              schema: { type: object, required: [created, existing], properties: { created: { type: integer }, existing: { type: integer } } }
+        '400': { description: 'Invalid schedule, or no future times in it' }
+  /payment/sepay-sandbox-ipn:
+    post:
+      summary: SEPay sandbox callback; requires the shared callback secret
+      responses:
+        '200': { description: Accepted }
+        '401': { description: Invalid callback secret }
 components:
   securitySchemes:
+    adminKey:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+      description: Server-side scripts only; never sent from a browser.
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    BookingStatus:
+      type: string
+      enum: [AWAITING_DEPOSIT, PAYMENT_SUBMITTED, CONFIRMED, EXPIRED, PENDING_PARTNER, ESCALATED, CANCELLED, SERVICE_DELIVERED, COMPLETED]
+    ListingInfo:
+      type: object
+      description: Fields left out stay as they are.
+      properties:
+        titleVi: { type: string }
+        titleEn: { type: string }
+        descriptionVi: { type: string }
+        descriptionEn: { type: string }
+        area: { type: string }
+        partnerRef: { type: string }
+        imageUrl: { type: [string, 'null'], description: 'An https address or a path on the website; null or empty clears it' }
+        latitude: { type: [number, 'null'], description: Sent together with longitude }
+        longitude: { type: [number, 'null'] }
+    VisitDetails:
+      type: object
+      description: >
+        Also returned on every listing. Null means not known yet; clients must say so rather than guess.
+        In requests, both meeting point languages are sent together. Added in 0.4.0; older clients can ignore it.
+      properties:
+        meetingPointVi: { type: [string, 'null'], maxLength: 300 }
+        meetingPointEn: { type: [string, 'null'], maxLength: 300 }
+        minAge: { type: [integer, 'null'], minimum: 0, maximum: 99, description: 0 means every age }
+    OfferingTerms:
+      type: object
+      description: >
+        Also returned on every offering. The two inclusion lists hold the same items in the same order;
+        an empty list means not known yet. Inclusions were added in 0.4.0; older clients can ignore them.
+      properties:
+        durationMinutes: { type: [integer, 'null'], minimum: 1 }
+        cancellation: { type: string, enum: [FLEXIBLE, NON_REFUNDABLE] }
+        includesVi: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
+        includesEn: { type: array, maxItems: 20, items: { type: string, maxLength: 160 } }
     ErrorResponse:
       type: object
-      required: [code, message]
+      required: [code, message, correlationId]
       properties:
         code:
           type: string
+          description: Name of the HTTP status, such as NOT_FOUND
         message:
           type: string
         correlationId:
           type: string
+          description: Quote it to find an unexpected error in the service log

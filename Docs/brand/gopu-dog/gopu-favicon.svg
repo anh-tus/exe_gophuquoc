@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="GOPU">
+<title>GOPU</title>
+<rect width="256" height="256" rx="52" fill="#0b5cb8"/><g transform="translate(128 128) scale(0.86) translate(-128 -117)"><path fill="#ffb21a" d="M128 18C156 18 176 28 196 16C204 11 208 4 210 -4C228 30 208 68 172 74C158 76 143 76 128 76A52 52 0 0 0 128 180C146 180 158 176 168 166L116 164C96 162 94 138 110 130C128 122 150 117 170 114L184 88L206 108L238 82L238 130C238 194 192 238 128 238A110 110 0 0 1 128 18Z"/><circle cx="112" cy="146" r="15" fill="#0a2a43"/></g>
+</svg>

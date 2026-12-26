@@ -1,0 +1,61 @@
+/** The same file in all three services, which are deployed apart. Change them together. */
+import { Catch, HttpException, HttpStatus, Logger, ServiceUnavailableException, type ArgumentsHost, type ExceptionFilter, type INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+
+type Database = { $queryRaw(query: TemplateStringsArray): PromiseLike<unknown> };
+
+/** Stops at startup rather than failing on the first customer. Only names are printed. */
+export function requireEnv(names: string[]): void {
+  // Outside production these two default to the local addresses.
+  const needed = process.env.NODE_ENV === 'production' ? [...names, 'PUBLIC_WEB_ORIGIN', 'OPERATIONS_PORTAL_ORIGIN'] : names;
+  const missing = needed.filter((name) => !process.env[name]?.trim());
+  if (!missing.length) return;
+  console.error(`Cannot start. Missing environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
+/** Every error leaves as the contract's ErrorResponse. */
+@Catch()
+export class ErrorFilter implements ExceptionFilter {
+  private readonly logger = new Logger(ErrorFilter.name);
+
+  catch(error: unknown, host: ArgumentsHost) {
+    const correlationId = randomUUID();
+    const detail = (error ?? {}) as { status?: unknown; code?: unknown };
+    let status: number = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message = 'Something went wrong';
+    if (error instanceof HttpException) {
+      status = error.getStatus();
+      message = error.message;
+    } else if (typeof detail.status === 'number' && detail.status >= 400 && detail.status < 500) {
+      // The body parser throws its own errors, such as 413 for a body that is too large.
+      status = detail.status;
+      message = 'The request could not be read';
+    } else {
+      // Never the message: Prisma puts the row, and so personal data, in it.
+      const frames = error instanceof Error ? error.stack?.split('\n').filter((line) => /^\s+at /.test(line)).slice(0, 8).join('\n') : undefined;
+      this.logger.error(`${correlationId} ${error instanceof Error ? error.name : typeof error} ${typeof detail.code === 'string' ? detail.code : ''}`, frames);
+    }
+    host.switchToHttp().getResponse().status(status).json({ code: HttpStatus[status] ?? 'ERROR', message, correlationId });
+  }
+}
+
+export function configure(app: INestApplication): void {
+  app.setGlobalPrefix('v1');
+  app.useGlobalFilters(new ErrorFilter());
+}
+
+/** Answers within the 3 seconds a health probe waits. */
+export async function checkDatabase(db: Database): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), 2000);
+  });
+  try {
+    await Promise.race([db.$queryRaw`SELECT 1`, timeout]);
+  } catch {
+    throw new ServiceUnavailableException('Database unavailable');
+  } finally {
+    clearTimeout(timer);
+  }
+}

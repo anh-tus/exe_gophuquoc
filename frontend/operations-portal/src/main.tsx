@@ -1,22 +1,26 @@
-import React from 'react';
+import '@ant-design/v5-patch-for-react-19';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ConfigProvider, Card, Typography } from 'antd';
+import { App as AntApp, ConfigProvider } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import App from './App';
+import './styles.css';
 
-function App() {
-  return (
-    <ConfigProvider>
-      <main style={{ maxWidth: 760, margin: '12vh auto', padding: 24 }}>
-        <Typography.Text type="secondary">PHÚ QUỐC LOCAL COMPANION</Typography.Text>
-        <Card style={{ marginTop: 16 }}>
-          <Typography.Title level={2}>Operations Portal starter</Typography.Title>
-          <Typography.Paragraph>
-            Khung React + Ant Design ban đầu. Quản trị đối tác, listing và booking chưa được triển khai.
-          </Typography.Paragraph>
-          <Typography.Text type="secondary">Starter · Chưa kết nối API</Typography.Text>
-        </Card>
-      </main>
+// The same colours as the public site; see frontend/public-web/DESIGN.md.
+const theme = {
+  token: {
+    colorPrimary: '#0b5cb8', colorInfo: '#0b5cb8', colorSuccess: '#24683a', colorError: '#b3261e',
+    colorTextBase: '#0a2a43', colorBorder: '#8fa9bc', colorBorderSecondary: '#d3e1ea',
+    borderRadius: 10, controlHeight: 40, fontSize: 15, fontFamily: "'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif",
+  },
+};
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ConfigProvider locale={viVN} theme={theme}>
+      <AntApp>
+        <App />
+      </AntApp>
     </ConfigProvider>
-  );
-}
-
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+  </StrictMode>,
+);
